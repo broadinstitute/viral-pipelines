@@ -579,7 +579,7 @@ task build_kraken2_db {
 
 task kallisto {
   meta {
-    description: "Runs Kallisto/kb pseudoalignment classification on one BAM or single FASTQ file."
+    description: "Runs Kallisto/kb pseudoalignment classification on one BAM or single FASTQ file. Also exports kb's alignment files with read numbers so kallisto_read_summary and kallisto_extract can work without re-aligning."
   }
 
   input {
@@ -596,7 +596,8 @@ task kallisto {
 
     Int     machine_mem_gb = 32
     Int     cpu = 16
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.27-classify"
+    # Pinned to the viral-ngs feature-kallisto-single-pass-summary build, the first image that records Kallisto read numbers and provides kallisto_read_summary and the single-pass kallisto_extract. Bump to a release tag (and remove the skip marker) once viral-ngs releases it; quay deletes branch tags when the branch is deleted.
+    String  docker = "quay.io/broadinstitute/viral-ngs:feature-kallisto-single-pass-summary-classify" #skip-global-version-pin
   }
 
   parameter_meta {
@@ -648,7 +649,7 @@ task kallisto {
       category: "runtime"
     }
     docker: {
-      description: "viral-ngs classify-flavored image containing the refactored `metagenomics kallisto` command.",
+      description: "viral-ngs classify-flavored image providing `metagenomics kallisto` with read-number export.",
       category: "runtime"
     }
   }
@@ -688,6 +689,10 @@ task kallisto {
   output {
     File        kallisto_counts_tsv  = "~{count_dir}/counts.tsv"
     File        kallisto_counts_h5ad = "~{count_dir}/adata.h5ad"
+    File        kallisto_bus         = "~{count_dir}/output.bus"
+    File        kallisto_ecmap       = "~{count_dir}/matrix.ec"
+    File        kallisto_txnames     = "~{count_dir}/transcripts.txt"
+    File        kallisto_read_order  = "~{count_dir}/read_order.json"
     Array[File] kallisto_loom_files  = glob("~{count_dir}/*.loom")
     Int         max_ram_gb           = ceil(read_float("MEM_BYTES")/1000000000)
     String      viralngs_version     = read_string("VERSION")
@@ -812,36 +817,33 @@ task build_kallisto_db {
 
 task kallisto_read_summary {
   meta {
-    description: "Runs Kallisto extract internally and emits a read-level Kallisto summary TSV."
+    description: "Writes a read-level Kallisto summary TSV from a kallisto task's alignment files, in one pass and without re-aligning. Produces no reads."
   }
 
   input {
-    File           reads_bam
-    File           kallisto_index
-    File           t2g
-    String?        sample_id
-    Array[String]? target_ids
-    File?          h5ad_file
-    File?          id_to_taxon_map
+    File    reads_bam
+    File    t2g
+    File    kallisto_bus
+    File    kallisto_ecmap
+    File    kallisto_txnames
+    File    kallisto_read_order
+    File    h5ad_file
+    String? sample_id
+    File?   id_to_taxon_map
 
-    Int            threshold = 1
-    String         taxonomy_level = "highest"
-    Boolean        protein = false
+    Int     threshold = 1
+    String  taxonomy_level = "highest"
 
-    Int            machine_mem_gb = 32
-    Int            cpu = 16
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.27-classify"
+    Int     machine_mem_gb = 16
+    Int     cpu = 4
+    # Pinned to the viral-ngs feature-kallisto-single-pass-summary build, the first image that records Kallisto read numbers and provides kallisto_read_summary and the single-pass kallisto_extract. Bump to a release tag (and remove the skip marker) once viral-ngs releases it; quay deletes branch tags when the branch is deleted.
+    String  docker = "quay.io/broadinstitute/viral-ngs:feature-kallisto-single-pass-summary-classify" #skip-global-version-pin
   }
 
   parameter_meta {
     reads_bam: {
-      description: "Reads to extract from. May be unaligned BAM or single FASTQ/FASTQ.GZ.",
+      description: "The same reads given to the kallisto task; converted to FASTQ exactly as the kallisto task did. A size and SHA-256 check rejects different or reordered reads.",
       patterns: ["*.bam", "*.fastq", "*.fq", "*.fastq.gz", "*.fq.gz"],
-      category: "required"
-    }
-    kallisto_index: {
-      description: "Kallisto index used to pseudoalign reads.",
-      patterns: ["*.idx", "*.index"],
       category: "required"
     }
     t2g: {
@@ -849,17 +851,33 @@ task kallisto_read_summary {
       patterns: ["*.tsv", "*.txt"],
       category: "required"
     }
-    sample_id: {
-      description: "Optional sample identifier to stamp into the Kallisto summary TSV. Defaults to the input reads basename with common BAM/FASTQ extensions removed.",
-      category: "common"
+    kallisto_bus: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.bus"],
+      category: "required"
     }
-    target_ids: {
-      description: "Target transcript or collapsed hit IDs to extract. If omitted, h5ad_file is used to discover targets over threshold.",
-      category: "common"
+    kallisto_ecmap: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.ec"],
+      category: "required"
+    }
+    kallisto_txnames: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.txt"],
+      category: "required"
+    }
+    kallisto_read_order: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.json"],
+      category: "required"
     }
     h5ad_file: {
-      description: "Kallisto count h5ad file used to discover target IDs when target_ids is omitted.",
+      description: "kallisto task kallisto_counts_h5ad; selects targets at or above threshold.",
       patterns: ["*.h5ad"],
+      category: "required"
+    }
+    sample_id: {
+      description: "Optional sample identifier to stamp into the Kallisto summary TSV. Defaults to the input reads basename with common BAM/FASTQ extensions removed.",
       category: "common"
     }
     id_to_taxon_map: {
@@ -875,10 +893,6 @@ task kallisto_read_summary {
       description: "Taxonomy level to report from id_to_taxon_map. Valid values are highest or deepest. Default highest.",
       category: "advanced"
     }
-    protein: {
-      description: "Indicates that the Kallisto index was built from protein sequences. Default false.",
-      category: "advanced"
-    }
     machine_mem_gb: {
       description: "Memory allocation in GB.",
       category: "runtime"
@@ -888,16 +902,16 @@ task kallisto_read_summary {
       category: "runtime"
     }
     docker: {
-      description: "viral-ngs classify-flavored image containing the refactored `metagenomics kallisto_extract` command.",
+      description: "viral-ngs classify-flavored image providing `metagenomics kallisto_read_summary`.",
       category: "runtime"
     }
   }
 
   String out_basename = sub(sub(sub(sub(sub(basename(reads_bam), "\\.bam$", ""), "\\.fastq\\.gz$", ""), "\\.fq\\.gz$", ""), "\\.fastq$", ""), "\\.fq$", "")
   String output_sample_id = select_first([sample_id, out_basename])
-  String extract_dir = out_basename + ".kallisto_extract"
+  String summary_dir = out_basename + ".kallisto_summary"
   String summary_tsv_filename = output_sample_id + ".kallisto_summary.tsv"
-  Int disk_size = ceil((8 * size(reads_bam, "GB") + 2 * size(kallisto_index, "GB") + size(t2g, "GB") + size(h5ad_file, "GB") + size(id_to_taxon_map, "GB") + 100) / 375.0) * 375
+  Int disk_size = ceil((8 * size(reads_bam, "GB") + size(kallisto_bus, "GB") + size(t2g, "GB") + size(h5ad_file, "GB") + size(id_to_taxon_map, "GB") + 100) / 375.0) * 375
 
   command <<<
     set -ex -o pipefail
@@ -909,44 +923,22 @@ task kallisto_read_summary {
 
     metagenomics --version | tee VERSION
 
-    TARGET_IDS="~{sep=',' select_first([target_ids, []])}"
-    H5AD_FILE="~{default='' h5ad_file}"
-    ID_TO_TAXON_MAP="~{default='' id_to_taxon_map}"
-    if [ -n "$TARGET_IDS" ]; then
-      TARGET_ARGS=(--targets "$TARGET_IDS")
-    elif [ -n "$H5AD_FILE" ]; then
-      TARGET_ARGS=(--h5ad "$H5AD_FILE" --threshold "~{threshold}")
-    else
-      echo "Either target_ids or h5ad_file must be provided to kallisto_extract." >&2
-      exit 1
-    fi
-    if [ -n "$ID_TO_TAXON_MAP" ]; then
-      TAXONOMY_ARGS=(--id-to-tax-map "$ID_TO_TAXON_MAP")
-    else
-      TAXONOMY_ARGS=()
-    fi
-
-    # TEMPORARY WORKAROUND: kb-python's `kb extract` (remove_mm_from_mc) writes an int -1 into
-    # a text column of matrix.ec, which raises TypeError under pandas 3's string dtype whenever
-    # an equivalence class maps to more than one gene. Restore pandas 2 string inference for this
-    # command. Remove once the viral-ngs image ships a kb-python release with the upstream fix
-    # (pachterlab/kb_python). The variable is deprecated and removed in pandas 4.0.
-    export PANDAS_FUTURE_INFER_STRING=0
-
-    metagenomics kallisto_extract \
+    metagenomics kallisto_read_summary \
       "~{reads_bam}" \
-      --index "~{kallisto_index}" \
+      --bus "~{kallisto_bus}" \
+      --ecmap "~{kallisto_ecmap}" \
+      --txnames "~{kallisto_txnames}" \
+      --read-order "~{kallisto_read_order}" \
+      --h5ad "~{h5ad_file}" \
       --t2g "~{t2g}" \
-      --out_dir "~{extract_dir}" \
-      ~{true="--protein" false="" protein} \
+      --out_dir "~{summary_dir}" \
+      --threshold "~{threshold}" \
       --sample-id "~{output_sample_id}" \
-      "${TAXONOMY_ARGS[@]}" \
+      ~{'--id-to-tax-map "' + id_to_taxon_map + '"'} \
       --taxonomy-level "~{taxonomy_level}" \
-      --threads "~{cpu}" \
-      "${TARGET_ARGS[@]}" \
       --loglevel=DEBUG
 
-    cp "~{extract_dir}/summary.tsv" "~{summary_tsv_filename}"
+    cp "~{summary_dir}/summary.tsv" "~{summary_tsv_filename}"
 
     { if [ -f /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes; else echo "0"; fi } > MEM_BYTES
   >>>
@@ -963,7 +955,139 @@ task kallisto_read_summary {
     cpu: cpu
     disks: "local-disk ~{disk_size} LOCAL"
     disk: "~{disk_size} GB" # TES
-    dx_instance_type: "mem3_ssd1_v2_x16"
+    dx_instance_type: "mem3_ssd1_v2_x4"
+    preemptible: 2
+    maxRetries: 2
+  }
+}
+
+task kallisto_extract {
+  meta {
+    description: "Writes the reads each Kallisto target was assigned as one gzipped FASTQ per target (<target>/1.fastq.gz), bundled in a tarball, from a kallisto task's alignment files in one pass and without re-aligning."
+  }
+
+  input {
+    File    reads_bam
+    File    t2g
+    File    kallisto_bus
+    File    kallisto_ecmap
+    File    kallisto_txnames
+    File    kallisto_read_order
+    File    h5ad_file
+    String? sample_id
+
+    Int     threshold = 1
+
+    Int     machine_mem_gb = 16
+    Int     cpu = 4
+    # Pinned to the viral-ngs feature-kallisto-single-pass-summary build, the first image that records Kallisto read numbers and provides kallisto_read_summary and the single-pass kallisto_extract. Bump to a release tag (and remove the skip marker) once viral-ngs releases it; quay deletes branch tags when the branch is deleted.
+    String  docker = "quay.io/broadinstitute/viral-ngs:feature-kallisto-single-pass-summary-classify" #skip-global-version-pin
+  }
+
+  parameter_meta {
+    reads_bam: {
+      description: "The same reads given to the kallisto task; converted to FASTQ exactly as the kallisto task did. A size and SHA-256 check rejects different or reordered reads.",
+      patterns: ["*.bam", "*.fastq", "*.fq", "*.fastq.gz", "*.fq.gz"],
+      category: "required"
+    }
+    t2g: {
+      description: "Transcript-to-gene mapping file. Two-column TSV with transcript IDs in the first column and collapsed target IDs in the second column.",
+      patterns: ["*.tsv", "*.txt"],
+      category: "required"
+    }
+    kallisto_bus: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.bus"],
+      category: "required"
+    }
+    kallisto_ecmap: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.ec"],
+      category: "required"
+    }
+    kallisto_txnames: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.txt"],
+      category: "required"
+    }
+    kallisto_read_order: {
+      description: "From the kallisto task's matching output.",
+      patterns: ["*.json"],
+      category: "required"
+    }
+    h5ad_file: {
+      description: "kallisto task kallisto_counts_h5ad; selects targets at or above threshold.",
+      patterns: ["*.h5ad"],
+      category: "required"
+    }
+    sample_id: {
+      description: "Names the output tarball. Defaults to the reads basename.",
+      category: "common"
+    }
+    threshold: {
+      description: "Minimum count threshold when extracting target IDs from h5ad_file. Default 1.",
+      category: "advanced"
+    }
+    machine_mem_gb: {
+      description: "Memory allocation in GB.",
+      category: "runtime"
+    }
+    cpu: {
+      description: "Number of CPUs to request and pass to Kallisto/kb.",
+      category: "runtime"
+    }
+    docker: {
+      description: "viral-ngs classify-flavored image providing `metagenomics kallisto_extract`.",
+      category: "runtime"
+    }
+  }
+
+  String out_basename = sub(sub(sub(sub(sub(basename(reads_bam), "\\.bam$", ""), "\\.fastq\\.gz$", ""), "\\.fq\\.gz$", ""), "\\.fastq$", ""), "\\.fq$", "")
+  String output_sample_id = select_first([sample_id, out_basename])
+  String extract_dir = out_basename + ".kallisto_extract"
+  String reads_tar_filename = output_sample_id + ".kallisto_extracted_reads.tar"
+  Int disk_size = ceil((8 * size(reads_bam, "GB") + size(kallisto_bus, "GB") + size(t2g, "GB") + size(h5ad_file, "GB") + 100) / 375.0) * 375
+
+  command <<<
+    set -ex -o pipefail
+
+    if [ -z "${TMPDIR:-}" ]; then
+      TMPDIR=$(pwd)
+      export TMPDIR
+    fi
+
+    metagenomics --version | tee VERSION
+
+    metagenomics kallisto_extract \
+      "~{reads_bam}" \
+      --bus "~{kallisto_bus}" \
+      --ecmap "~{kallisto_ecmap}" \
+      --txnames "~{kallisto_txnames}" \
+      --read-order "~{kallisto_read_order}" \
+      --h5ad "~{h5ad_file}" \
+      --t2g "~{t2g}" \
+      --out_dir "~{extract_dir}" \
+      --threshold "~{threshold}" \
+      --loglevel=DEBUG
+
+    tar -C "~{extract_dir}" -cf "~{reads_tar_filename}" .
+
+    { if [ -f /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes; else echo "0"; fi } > MEM_BYTES
+  >>>
+
+  output {
+    File   extracted_reads_tar = "~{reads_tar_filename}"
+    Int    max_ram_gb          = ceil(read_float("MEM_BYTES")/1000000000)
+    String viralngs_version    = read_string("VERSION")
+  }
+
+  runtime {
+    docker: docker
+    memory: "~{machine_mem_gb} GB"
+    cpu: cpu
+    disks: "local-disk ~{disk_size} LOCAL"
+    disk: "~{disk_size} GB" # TES
+    dx_instance_type: "mem3_ssd1_v2_x4"
     preemptible: 2
     maxRetries: 2
   }
