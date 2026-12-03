@@ -1,0 +1,6 @@
+{
+  "label_reads_by_contig.reads_bam": "test/input/G5012.3.mini.bam",
+  "label_reads_by_contig.contigs_fasta": "test/input/G5012.3.fasta",
+  "label_reads_by_contig.genomad_virus_summary": "test/input/read_classifications/G5012.3.genomad_virus_summary.tsv",
+  "label_reads_by_contig.virnucpro_contig_classifications": "test/input/read_classifications/G5012.3.virnucpro_contigs.tsv"
+}

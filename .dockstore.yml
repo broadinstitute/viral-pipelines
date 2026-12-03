@@ -170,6 +170,11 @@ workflows:
   - name: kraken2_build
     subclass: WDL
     primaryDescriptorPath: /pipes/WDL/workflows/kraken2_build.wdl
+  - name: label_reads_by_contig
+    subclass: WDL
+    primaryDescriptorPath: /pipes/WDL/workflows/label_reads_by_contig.wdl
+    testParameterFiles:
+    - /test/input/WDL/miniwdl-local/test_inputs-label_reads_by_contig-local.json
   - name: mafft_and_snp
     subclass: WDL
     primaryDescriptorPath: /pipes/WDL/workflows/mafft_and_snp.wdl

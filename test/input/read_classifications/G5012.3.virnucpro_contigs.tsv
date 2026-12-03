@@ -1,0 +1,2 @@
+ID	call	tier	weighted_delta	n_chunks	n_confident_viral	n_confident_nonviral	n_ambiguous	viral_proportion	nonviral_proportion
+G5012.3	Viral	high_confidence	0.9	37	37	0	0	1.0	0.0

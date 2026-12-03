@@ -941,6 +941,217 @@ task kaiju {
   }
 }
 
+task genomad_label_reads_by_contig {
+  meta {
+    description: "Labels each read with the geNomad virus call of the contig, or provirus region, that its best primary alignment overlaps. Takes a reads-to-contigs BAM with NM tags and the geNomad virus summary of the same contigs. The output feeds join_read_classifications genomad_reads."
+  }
+
+  input {
+    File   aligned_bam
+    File   virus_summary
+    String out_basename
+
+    Int    min_mapq = 5
+    Float  min_identity = 90.0
+    Float  min_query_cov = 80.0
+
+    Int    machine_mem_gb = 16
+    Int    cpu = 4
+    # Pinned to the viral-ngs feature-join-read-classification-component build, the first image with
+    # genomad_label_reads_by_contig and virnucpro_label_reads_by_contig.
+    # Bump to a release tag (and remove the skip marker) once viral-ngs releases them; quay deletes
+    # branch tags when the branch is deleted.
+    String docker = "quay.io/broadinstitute/viral-ngs:feature-join-read-classification-component-classify" #skip-global-version-pin
+  }
+
+  parameter_meta {
+    aligned_bam: {
+      description: "Reads aligned to the contigs geNomad classified, with NM tags on mapped records (label_reads_by_contig's align_reads aligned_bam). Unmapped, secondary and supplementary records are ignored.",
+      patterns: ["*.bam"],
+      category: "required"
+    }
+    virus_summary: {
+      description: "geNomad <prefix>_virus_summary.tsv for the same contigs (classify_genomad genomad_virus_summary_tsv). A zero-byte file yields a header-only output.",
+      patterns: ["*.tsv"],
+      category: "required"
+    }
+    out_basename: {
+      description: "Output filename prefix.",
+      category: "required"
+    }
+    min_mapq: {
+      description: "Minimum mapping quality for the mapped_well flag. Not a filter.",
+      category: "advanced"
+    }
+    min_identity: {
+      description: "Minimum percent identity for the mapped_well flag, in percent units (90 not 0.9). Not a filter.",
+      category: "advanced"
+    }
+    min_query_cov: {
+      description: "Minimum percent query coverage for the mapped_well flag, in percent units (80 not 0.8). Not a filter.",
+      category: "advanced"
+    }
+    machine_mem_gb: {
+      description: "Memory in GB. DuckDB caps itself at about 75% of the container limit and spills to disk beyond that.",
+      category: "other"
+    }
+    cpu: {
+      description: "Number of CPUs.",
+      category: "other"
+    }
+    docker: {
+      description: "viral-ngs classify image providing genomad_label_reads_by_contig.",
+      category: "other"
+    }
+  }
+
+  Int disk_size = ceil(4 * size(aligned_bam, "GB") + size(virus_summary, "GB") + 50)
+
+  command <<<
+    set -ex -o pipefail
+
+    metagenomics --version | tee VERSION
+
+    mkdir -p label_work
+    metagenomics genomad_label_reads_by_contig \
+      "~{aligned_bam}" \
+      "~{virus_summary}" \
+      "~{out_basename}.genomad_read_labels.tsv.gz" \
+      --min-mapq ~{min_mapq} \
+      --min-identity ~{min_identity} \
+      --min-query-cov ~{min_query_cov} \
+      --work-dir label_work \
+      --loglevel=DEBUG
+
+    gzip -dc "~{out_basename}.genomad_read_labels.tsv.gz" | tail -n +2 | wc -l | tr -d ' ' > READS_LABELED
+  >>>
+
+  output {
+    File   read_labels      = "~{out_basename}.genomad_read_labels.tsv.gz"
+    Int    reads_labeled    = read_int("READS_LABELED")
+    String viralngs_version = read_string("VERSION")
+  }
+
+  runtime {
+    docker:           docker
+    memory:           "~{machine_mem_gb} GB"
+    cpu:              cpu
+    disks:            "local-disk ~{disk_size} HDD"
+    disk:             "~{disk_size} GB" # TES
+    dx_instance_type: "mem3_ssd1_v2_x4"
+    preemptible:      2
+    maxRetries:       2
+  }
+}
+
+task virnucpro_label_reads_by_contig {
+  meta {
+    description: "Labels each read with the VirNucPro call of the contig its best primary alignment hits (Multi-mapped when its primary alignments reach contigs with different calls; Unclassified when the contig has no call). Takes a reads-to-contigs BAM with NM tags and the VirNucPro contig classifications of the same contigs. The output feeds join_read_classifications vnp_reads."
+  }
+
+  input {
+    File   aligned_bam
+    File   contig_classifications
+    String out_basename
+
+    Int    min_mapq = 5
+    Float  min_identity = 90.0
+    Float  min_query_cov = 80.0
+
+    Int    machine_mem_gb = 16
+    Int    cpu = 4
+    # Pinned to the viral-ngs feature-join-read-classification-component build, the first image with
+    # genomad_label_reads_by_contig and virnucpro_label_reads_by_contig.
+    # Bump to a release tag (and remove the skip marker) once viral-ngs releases them; quay deletes
+    # branch tags when the branch is deleted.
+    String docker = "quay.io/broadinstitute/viral-ngs:feature-join-read-classification-component-classify" #skip-global-version-pin
+  }
+
+  parameter_meta {
+    aligned_bam: {
+      description: "Reads aligned to the contigs VirNucPro classified, with NM tags on mapped records (label_reads_by_contig's align_reads aligned_bam). Unmapped, secondary and supplementary records are ignored.",
+      patterns: ["*.bam"],
+      category: "required"
+    }
+    contig_classifications: {
+      description: "Per-contig VirNucPro classification TSV for the same contigs (classify_virnucpro virnucpro_contig_classifications_tsv). A zero-byte file yields a zero-byte output, which the join treats as no reads.",
+      patterns: ["*.tsv"],
+      category: "required"
+    }
+    out_basename: {
+      description: "Output filename prefix.",
+      category: "required"
+    }
+    min_mapq: {
+      description: "Minimum mapping quality for the mapped_well flag. Not a filter.",
+      category: "advanced"
+    }
+    min_identity: {
+      description: "Minimum percent identity for the mapped_well flag, in percent units (90 not 0.9). Not a filter.",
+      category: "advanced"
+    }
+    min_query_cov: {
+      description: "Minimum percent query coverage for the mapped_well flag, in percent units (80 not 0.8). Not a filter.",
+      category: "advanced"
+    }
+    machine_mem_gb: {
+      description: "Memory in GB. DuckDB caps itself at about 75% of the container limit and spills to disk beyond that.",
+      category: "other"
+    }
+    cpu: {
+      description: "Number of CPUs.",
+      category: "other"
+    }
+    docker: {
+      description: "viral-ngs classify image providing virnucpro_label_reads_by_contig.",
+      category: "other"
+    }
+  }
+
+  Int disk_size = ceil(4 * size(aligned_bam, "GB") + size(contig_classifications, "GB") + 50)
+
+  command <<<
+    set -ex -o pipefail
+
+    metagenomics --version | tee VERSION
+
+    if [ -s "~{contig_classifications}" ]; then
+      mkdir -p label_work
+      metagenomics virnucpro_label_reads_by_contig \
+        "~{aligned_bam}" \
+        "~{contig_classifications}" \
+        "~{out_basename}.virnucpro_read_labels.tsv.gz" \
+        --min-mapq ~{min_mapq} \
+        --min-identity ~{min_identity} \
+        --min-query-cov ~{min_query_cov} \
+        --work-dir label_work \
+        --loglevel=DEBUG
+      gzip -dc "~{out_basename}.virnucpro_read_labels.tsv.gz" | tail -n +2 | wc -l | tr -d ' ' > READS_LABELED
+    else
+      echo "VirNucPro contig classifications file is empty; writing an empty read-label file" >&2
+      : > "~{out_basename}.virnucpro_read_labels.tsv.gz"
+      echo 0 > READS_LABELED
+    fi
+  >>>
+
+  output {
+    File   read_labels      = "~{out_basename}.virnucpro_read_labels.tsv.gz"
+    Int    reads_labeled    = read_int("READS_LABELED")
+    String viralngs_version = read_string("VERSION")
+  }
+
+  runtime {
+    docker:           docker
+    memory:           "~{machine_mem_gb} GB"
+    cpu:              cpu
+    disks:            "local-disk ~{disk_size} HDD"
+    disk:             "~{disk_size} GB" # TES
+    dx_instance_type: "mem3_ssd1_v2_x4"
+    preemptible:      2
+    maxRetries:       2
+  }
+}
+
 task join_read_classifications {
   meta {
     description: "Joins read-level classifications from Kallisto, Kraken2, Centrifuger, VirNucPro, and geNomad into one ZSTD-compressed Parquet row per (SAMPLE_ID, READ_ID). Native Kraken2 and Centrifuger per-read output is first annotated with taxon name, kingdom, and rank from a prebuilt taxonomy DuckDB. Every source is optional and contributes reads on its own; at least one must be provided."
