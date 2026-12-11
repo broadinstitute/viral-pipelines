@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Flag String values spliced directly into WDL task command scripts.
+
+A ~{x} placeholder pastes x into the script text before bash (or a Python/R
+heredoc) ever runs, so the value is parsed as code. Quoting does not help:
+"~{x}" still runs $(...) and backticks, '~{x}' breaks on a ', and a string
+literal in a Python heredoc breaks on its own quote character. WDL 1.1's
+quote()/squote() do not escape embedded quotes either.
+
+The safe idiom is to render only an engine-generated file path into the
+script and carry the value inside that file:
+
+    shell scalar:   NAME="$(< "~{write_lines([name])}")"   ... "$NAME"
+    Python/R:       cfg = json.load(open("~{write_json({...})}"))
+    option string:  xargs -r printf '%s\\n' < "~{write_lines([opts])}" > opts.argv
+                    mapfile -t OPTS < opts.argv   ...   tool "${OPTS[@]}"
+
+This check walks every task with miniwdl's parser and reports each command
+placeholder whose rendered text comes from a String, Array[String] or Map
+value, in any quoting context. Exempt: references that only reach the output
+through write_*() (which renders a file path), defined(), length() or size().
+
+Known findings live in wdl-string-interpolation-allowlist.txt, one
+"file<TAB>task<TAB>variable" per line. The check fails on any finding not in
+the allowlist, and on allowlist entries that no longer match anything, so the
+list can only shrink.
+
+What this check does NOT catch:
+  * argument injection through a safely tokenized option string (for example
+    a user-supplied `tar --to-command=...`); the tokens are still passed to
+    the tool, so trust in those inputs is a separate decision
+  * secrets rendered into the script (they land in plaintext in the
+    execution directory)
+  * hostile File names (File inputs are not checked)
+  * taint: it does not know which values come from untrusted data, so
+    prioritizing fixes still needs a human
+The quoting context in the report ("unquoted", "double", ...) comes from a
+per-line heuristic and is informational only; every context is flagged.
+
+Usage (needs the miniwdl Python package):
+    github_actions_ci/check-wdl-string-interpolation.py
+    github_actions_ci/check-wdl-string-interpolation.py --write-allowlist
+"""
+
+import argparse
+import bisect
+import glob
+import os
+import re
+import sys
+
+import WDL
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ALLOWLIST = os.path.join(REPO, "github_actions_ci", "wdl-string-interpolation-allowlist.txt")
+WDL_GLOBS = ("pipes/WDL/tasks/*.wdl", "pipes/WDL/workflows/*.wdl")
+
+# functions whose result does not carry the text of their String arguments
+OPAQUE_FUNCTIONS = {"defined", "length", "size"}
+
+
+def is_stringy(t):
+    if isinstance(t, WDL.Type.File) or isinstance(t, WDL.Type.Directory):
+        return False
+    if isinstance(t, WDL.Type.String):
+        return True
+    if isinstance(t, WDL.Type.Array):
+        return is_stringy(t.item_type)
+    if isinstance(t, WDL.Type.Map):
+        return is_stringy(t.item_type[0]) or is_stringy(t.item_type[1])
+    if isinstance(t, WDL.Type.Pair):
+        return is_stringy(t.left_type) or is_stringy(t.right_type)
+    if isinstance(t, WDL.Type.StructInstance) and t.members:
+        return any(is_stringy(m) for m in t.members.values())
+    return False
+
+
+def rendered_idents(expr):
+    """Identifiers whose text can end up in the rendered placeholder."""
+    if isinstance(expr, WDL.Expr.Apply):
+        if expr.function_name.startswith("write_") or expr.function_name in OPAQUE_FUNCTIONS:
+            return set()
+    if isinstance(expr, WDL.Expr.IfThenElse):
+        # the condition only selects a branch; its text is not rendered
+        return rendered_idents(expr.consequent) | rendered_idents(expr.alternative)
+    if isinstance(expr, WDL.Expr.Ident):
+        return {expr.name.split(".")[0]}
+    out = set()
+    for child in expr.children:
+        out |= rendered_idents(child)
+    return out
+
+
+def quote_context(before):
+    """Shell quote state at the end of `before` (one line of text)."""
+    q = None
+    i = 0
+    while i < len(before):
+        c = before[i]
+        if q is None:
+            if c == "\\":
+                i += 1
+            elif c in "'\"":
+                q = c
+        elif q == "'" and c == "'":
+            q = None
+        elif q == '"':
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                q = None
+        i += 1
+    return {None: "unquoted", "'": "single", '"': "double"}[q]
+
+
+def scan_task(relpath, task):
+    stringy = {d.name for d in (task.inputs or []) if is_stringy(d.type)}
+    stringy |= {d.name for d in task.postinputs if is_stringy(d.type)}
+    if not stringy:
+        return []
+
+    text = ""
+    placeholders = []
+    for part in task.command.parts:
+        if isinstance(part, str):
+            text += part
+        else:
+            placeholders.append((len(text), part))
+            text += "\x00"
+
+    # line starts, and which lines sit inside a heredoc body
+    lines = text.split("\n")
+    starts, contexts = [], []
+    heredoc_end = None
+    pos = 0
+    for line in lines:
+        starts.append(pos)
+        if heredoc_end is not None:
+            if line.strip() == heredoc_end:
+                contexts.append("shell")
+                heredoc_end = None
+            else:
+                contexts.append("heredoc")
+        else:
+            contexts.append("shell")
+            m = re.search(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1", line)
+            if m and "<<<" not in line:
+                heredoc_end = m.group(2)
+        pos += len(line) + 1
+
+    findings = []
+    for offset, ph in placeholders:
+        names = rendered_idents(ph.expr) & stringy
+        if not names:
+            continue
+        li = bisect.bisect_right(starts, offset) - 1
+        before = lines[li][: offset - starts[li]]
+        ctx = contexts[li]
+        if ctx == "shell":
+            ctx = quote_context(before)
+        lineno = task.command.pos.line + text[:offset].count("\n")
+        for name in sorted(names):
+            findings.append((relpath, task.name, name, lineno, ctx))
+    return findings
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--write-allowlist", action="store_true",
+                    help="overwrite the allowlist with every current finding")
+    args = ap.parse_args()
+
+    findings = []
+    for pattern in WDL_GLOBS:
+        for path in sorted(glob.glob(os.path.join(REPO, pattern))):
+            relpath = os.path.relpath(path, REPO)
+            with open(path) as inf:
+                if not re.search(r"^\s*task\s", inf.read(), re.M):
+                    continue  # no task definitions here (loading imports is slow)
+            doc = WDL.load(path)
+            for task in doc.tasks:
+                findings.extend(scan_task(relpath, task))
+
+    keys = {(f, t, v) for f, t, v, _, _ in findings}
+
+    if args.write_allowlist:
+        with open(ALLOWLIST, "w") as out:
+            out.write("# Known String interpolations in WDL task commands; see\n"
+                      "# github_actions_ci/check-wdl-string-interpolation.py.\n"
+                      "# Remove entries as they are fixed; never add new ones for new code.\n")
+            for key in sorted(keys):
+                out.write("\t".join(key) + "\n")
+        print(f"wrote {len(keys)} entries to {os.path.relpath(ALLOWLIST, REPO)}")
+        return 0
+
+    allowed = set()
+    if os.path.exists(ALLOWLIST):
+        with open(ALLOWLIST) as inf:
+            for line in inf:
+                line = line.rstrip("\n")
+                if line and not line.startswith("#"):
+                    allowed.add(tuple(line.split("\t")))
+
+    new = [f for f in findings if (f[0], f[1], f[2]) not in allowed]
+    stale = sorted(allowed - keys)
+
+    for f, t, v, lineno, ctx in new:
+        print(f"{f}:{lineno}: task {t}: String '{v}' interpolated into command ({ctx})")
+    for f, t, v in stale:
+        print(f"{f}: task {t}: allowlist entry for '{v}' no longer matches; remove it from "
+              f"{os.path.relpath(ALLOWLIST, REPO)}")
+
+    if new or stale:
+        print(f"\n{len(new)} new finding(s), {len(stale)} stale allowlist entr(ies). Pass String values "
+              "through write_lines()/write_json() instead of splicing them into the script; see the "
+              "header of this script for idioms.", file=sys.stderr)
+        return 1
+    print(f"ok: {len(findings)} known findings in allowlist, no new ones")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
