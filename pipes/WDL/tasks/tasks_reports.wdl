@@ -150,6 +150,9 @@ task plot_coverage {
   command <<<
     set -ex -o pipefail
 
+    # values pass through files, never spliced into this script, so they can't be parsed as code
+    SAMPLE_NAME="$(< "~{write_lines([sample_name])}")"
+
     read_utils --version | tee VERSION
 
     samtools view -c ~{aligned_reads_bam} | tee reads_aligned
@@ -166,8 +169,8 @@ task plot_coverage {
       # plot coverage
       reports plot_coverage \
         "~{aligned_reads_bam}" \
-        "~{sample_name}.coverage_plot.pdf" \
-        --outSummary "~{sample_name}.coverage_plot.txt" \
+        "${SAMPLE_NAME}.coverage_plot.pdf" \
+        --outSummary "${SAMPLE_NAME}.coverage_plot.txt" \
         --plotFormat pdf \
         --plotWidth 1100 \
         --plotHeight 850 \
@@ -181,19 +184,19 @@ task plot_coverage {
         $PLOT_DUPE_OPTION \
         $BINNING_OPTION \
         --binningSummaryStatistic ~{binning_summary_statistic} \
-        --plotTitle "~{sample_name} coverage plot" \
+        --plotTitle "${SAMPLE_NAME} coverage plot" \
         --loglevel=DEBUG
 
     else
-      touch ~{sample_name}.coverage_plot.pdf ~{sample_name}.coverage_plot.txt
+      touch "${SAMPLE_NAME}.coverage_plot.pdf" "${SAMPLE_NAME}.coverage_plot.txt"
     fi
 
     # collect figures of merit
     set +o pipefail # grep will exit 1 if it fails to find the pattern
     samtools view -H ~{aligned_reads_bam} | perl -n -e'/^@SQ.*LN:(\d+)/ && print "$1\n"' |  python -c "import sys; print(sum(int(x) for x in sys.stdin))" | tee assembly_length
     # report only primary alignments 260=exclude unaligned reads and secondary mappings
-    samtools view -h -F 260 ~{aligned_reads_bam} | samtools flagstat - | tee ~{sample_name}.flagstat.txt
-    grep properly ~{sample_name}.flagstat.txt | cut -f 1 -d ' ' | tee read_pairs_aligned
+    samtools view -h -F 260 ~{aligned_reads_bam} | samtools flagstat - | tee "${SAMPLE_NAME}.flagstat.txt"
+    grep properly "${SAMPLE_NAME}.flagstat.txt" | cut -f 1 -d ' ' | tee read_pairs_aligned
     samtools view ~{aligned_reads_bam} | cut -f10 | tr -d '\n' | wc -c | tee bases_aligned
     python -c "print (float("$(cat bases_aligned)")/"$(cat assembly_length)") if "$(cat assembly_length)">0 else print(0)" > mean_coverage
   >>>
@@ -640,6 +643,17 @@ task MultiQC {
       echo "~{sep='\n' input_files}" > input-filenames.txt
       echo "" >> input-filenames.txt
 
+      # title and comment pass through files, never spliced into this script, so they can't be parsed as code
+      MULTIQC_TEXT_ARGS=()
+      TITLE_FILE="~{write_lines(select_all([title]))}"
+      if [ -s "$TITLE_FILE" ]; then
+        MULTIQC_TEXT_ARGS+=(--title "$(< "$TITLE_FILE")")
+      fi
+      COMMENT_FILE="~{write_lines(select_all([comment]))}"
+      if [ -s "$COMMENT_FILE" ]; then
+        MULTIQC_TEXT_ARGS+=(--comment "$(< "$COMMENT_FILE")")
+      fi
+
       # Run MultiQC but allow it to fail (it crashes with exit 1 on empty/invalid zip files)
       set +e
       multiqc \
@@ -647,8 +661,7 @@ task MultiQC {
       --outdir "~{out_dir}" \
       ~{true="--force" false="" force} \
       ~{true="--fullnames" false="" full_names} \
-      ~{"--title " + title} \
-      ~{"--comment " + comment} \
+      "${MULTIQC_TEXT_ARGS[@]}" \
       ~{"--filename " + file_name} \
       ~{"--template " + template} \
       ~{"--tag " + tag} \
@@ -833,6 +846,17 @@ task multiqc_from_bams {
     echo "=== Running MultiQC ==="
     date -u +"%Y-%m-%dT%H:%M:%SZ"
 
+    # title and comment pass through files, never spliced into this script, so they can't be parsed as code
+    MULTIQC_TEXT_ARGS=()
+    TITLE_FILE="~{write_lines(select_all([title]))}"
+    if [ -s "$TITLE_FILE" ]; then
+      MULTIQC_TEXT_ARGS+=(--title "$(< "$TITLE_FILE")")
+    fi
+    COMMENT_FILE="~{write_lines(select_all([comment]))}"
+    if [ -s "$COMMENT_FILE" ]; then
+      MULTIQC_TEXT_ARGS+=(--comment "$(< "$COMMENT_FILE")")
+    fi
+
     # Run MultiQC on all FastQC outputs (it reads _fastqc.zip files)
     mkdir -p multiqc_output
     set +e
@@ -841,8 +865,7 @@ task multiqc_from_bams {
       --outdir multiqc_output \
       --filename "~{report_filename}" \
       ~{true="--fullnames" false="" full_names} \
-      ~{"--title " + title} \
-      ~{"--comment " + comment} \
+      "${MULTIQC_TEXT_ARGS[@]}" \
       ~{true="--interactive" false="" interactive} \
       ~{"--config " + config} \
       ~{"--cl-config " + config_yaml}

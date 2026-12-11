@@ -360,6 +360,19 @@ task illumina_demux {
     
     cols_to_revcomp="~{sep=' ' select_first([barcode_columns_to_rev_comp,[default_revcomp_barcode_column]])}"
 
+    # run metadata strings pass through files, never spliced into this script, so they can't be parsed as code
+    DEMUX_META_ARGS=()
+    # optional_arg FLAG FILE: pass FLAG=<contents of FILE> if the optional input was given
+    optional_arg () {
+      if [ -s "$2" ]; then
+        DEMUX_META_ARGS+=("$1=$(< "$2")")
+      fi
+    }
+    optional_arg --sequencing_center "~{write_lines(select_all([sequencingCenter]))}"
+    optional_arg --flowcell          "~{write_lines(select_all([flowcell]))}"
+    optional_arg --read_structure    "~{write_lines(select_all([readStructure]))}"
+    optional_arg --run_start_date    "~{write_lines(select_all([runStartDate]))}"
+
     # note that we are intentionally setting --threads to about 2x the core
     # count. seems to still provide speed benefit (over 1x) when doing so.
     illumina illumina_demux \
@@ -368,17 +381,14 @@ task illumina_demux {
       . \
       ~{'--sampleSheet="' + samplesheet + '"'} \
       ~{'--runInfo="' + runinfo + '"'} \
-      ~{'--sequencing_center="' + sequencingCenter + '"'} \
+      "${DEMUX_META_ARGS[@]}" \
       --outMetrics=metrics.txt \
       --commonBarcodes=barcodes.txt \
-      ~{'--flowcell=' + flowcell} \
       $demux_min_base_quality \
       ~{'--max_mismatches=' + maxMismatches} \
       ~{'--min_mismatch_delta=' + minMismatchDelta} \
       ~{'--max_no_calls=' + maxNoCalls} \
-      ~{'--read_structure=' + readStructure} \
       ~{'--minimum_quality=' + minimumQuality} \
-      ~{'--run_start_date=' + runStartDate} \
       ~{'--tile_limit=' + tileLimit} \
       ~{'--first_tile=' + firstTile} \
       ~{true="--sort=true" false="--sort=false" sort_reads} \

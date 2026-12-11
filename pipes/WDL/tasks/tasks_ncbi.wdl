@@ -10,12 +10,18 @@ task download_fasta {
   }
 
   command <<<
+    set -e
+    # values pass through files, never spliced into this script, so they can't be parsed as code
+    EMAIL_ADDRESS="$(< "~{write_lines([emailAddress])}")"
+    OUT_PREFIX="$(< "~{write_lines([out_prefix])}")"
+    mapfile -t ACCESSIONS < "~{write_lines(accessions)}"
+
     ncbi --version | tee VERSION
     ncbi fetch_fastas \
-        ~{emailAddress} \
+        "$EMAIL_ADDRESS" \
         . \
-        ~{sep=' ' accessions} \
-        --combinedFilePrefix ~{out_prefix} \
+        "${ACCESSIONS[@]}" \
+        --combinedFilePrefix "$OUT_PREFIX"
   >>>
 
   output {
@@ -48,10 +54,15 @@ task download_fasta_from_accession_string {
     set -e
     ncbi --version | tee VERSION
 
+    # values pass through files, never spliced into this script, so they can't be parsed as code
+    EMAIL_ADDRESS="$(< "~{write_lines([emailAddress])}")"
+    OUT_PREFIX="$(< "~{write_lines([out_prefix])}")"
+
     # Parse accession string to extract just the accession IDs (strip coverage values if present)
-    python3 <<CODE
-    import re
-    accession_string = "~{accession_string}"
+    python3 - "~{write_lines([accession_string])}" <<'CODE'
+    import sys
+    with open(sys.argv[1], 'rt') as inf:
+        accession_string = inf.read()
     # Split by whitespace and extract accession (before colon if present)
     accessions = []
     for pair in accession_string.split():
@@ -66,11 +77,12 @@ task download_fasta_from_accession_string {
     CODE
 
     # Download sequences using extracted accessions
+    mapfile -t ACCESSIONS < accessions.txt
     ncbi fetch_fastas \
-        ~{emailAddress} \
+        "$EMAIL_ADDRESS" \
         . \
-        $(cat accessions.txt | tr '\n' ' ') \
-        --combinedFilePrefix ~{out_prefix}
+        "${ACCESSIONS[@]}" \
+        --combinedFilePrefix "$OUT_PREFIX"
   >>>
 
   output {
@@ -97,18 +109,23 @@ task download_annotations {
 
   command <<<
     set -ex -o pipefail
+    # values pass through files, never spliced into this script, so they can't be parsed as code
+    EMAIL_ADDRESS="$(< "~{write_lines([emailAddress])}")"
+    COMBINED_OUT_PREFIX="$(< "~{write_lines([combined_out_prefix])}")"
+    mapfile -t ACCESSIONS < "~{write_lines(accessions)}"
+
     ncbi --version | tee VERSION
     ncbi fetch_feature_tables \
-        ~{emailAddress} \
+        "$EMAIL_ADDRESS" \
         ./ \
-        ~{sep=' ' accessions} \
+        "${ACCESSIONS[@]}" \
         --loglevel DEBUG
     mkdir -p combined
     ncbi fetch_fastas \
-        ~{emailAddress} \
+        "$EMAIL_ADDRESS" \
         ./ \
-        ~{sep=' ' accessions} \
-        --combinedFilePrefix "combined/~{combined_out_prefix}" \
+        "${ACCESSIONS[@]}" \
+        --combinedFilePrefix "combined/${COMBINED_OUT_PREFIX}" \
         --forceOverwrite \
         --loglevel DEBUG
   >>>
@@ -1574,8 +1591,9 @@ task vadr {
       # use default (distributed with docker image) models
       ln -s /opt/vadr/vadr-models vadr-models
     fi
-    if [ -n "~{default='' vadr_model_tar_subdir}" ]; then
-      VADR_MODEL_DIR="vadr-models/~{default='' vadr_model_tar_subdir}"
+    VADR_MODEL_TAR_SUBDIR="$(< "~{write_lines(select_all([vadr_model_tar_subdir]))}")"
+    if [ -n "$VADR_MODEL_TAR_SUBDIR" ]; then
+      VADR_MODEL_DIR="vadr-models/$VADR_MODEL_TAR_SUBDIR"
     else
       VADR_MODEL_DIR="vadr-models"
     fi
@@ -1595,9 +1613,14 @@ task vadr {
       ~{'--maxlen ' + maxlen} \
       > "~{out_basename}.fasta"
 
+    # split vadr_opts into arguments the way a shell would (honoring quotes and backslashes)
+    # but without evaluating it: it passes through a file, never spliced into this script
+    xargs -r printf '%s\n' < "~{write_lines([select_first([vadr_opts, ''])])}" > vadr_opts.argv
+    mapfile -t VADR_OPTS < vadr_opts.argv
+
     # run VADR
     v-annotate.pl \
-      ~{default='' vadr_opts} \
+      "${VADR_OPTS[@]}" \
       --split --cpu `nproc` \
       --mdir "$VADR_MODEL_DIR" \
       "~{out_basename}.fasta" \

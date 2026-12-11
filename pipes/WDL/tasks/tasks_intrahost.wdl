@@ -143,6 +143,7 @@ task lofreq {
   Int disk_size = ceil(5 * size(aligned_bam, "GB") + 50)
   command <<<
     set -e -o pipefail
+    OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
 
     lofreq version | grep version | sed 's/.* \(.*\)/\1/g' | tee LOFREQ_VERSION
 
@@ -157,7 +158,7 @@ task lofreq {
 
     # samtools faidx fails if fasta is empty
     if [ $(grep -v '^>' reference.fasta | tr -d '\nNn' | wc -c) == "0" ]; then
-      touch "~{out_basename}.vcf"
+      touch "${OUT_BASENAME}.vcf"
       exit 0
     fi
 
@@ -186,7 +187,7 @@ task lofreq {
       --pp-threads ~{cpu} \
       ~{true='--call-indels' false="" call_indels} \
       -f reference.fasta \
-      -o "~{out_basename}.vcf" \
+      -o "${OUT_BASENAME}.vcf" \
       sorted.bam
   >>>
 
