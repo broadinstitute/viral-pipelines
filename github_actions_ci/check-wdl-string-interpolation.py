@@ -208,10 +208,15 @@ def main():
     allowed = set()
     if os.path.exists(ALLOWLIST):
         with open(ALLOWLIST) as inf:
-            for line in inf:
+            for n, line in enumerate(inf, 1):
                 line = line.rstrip("\n")
                 if line and not line.startswith("#"):
-                    allowed.add(tuple(line.split("\t")))
+                    fields = tuple(line.split("\t"))
+                    if len(fields) != 3:
+                        print(f"{os.path.relpath(ALLOWLIST, REPO)}:{n}: expected 3 tab-separated "
+                              f"fields (file, task, variable), got: {line!r}", file=sys.stderr)
+                        return 2
+                    allowed.add(fields)
 
     new = [f for f in findings if (f[0], f[1], f[2]) not in allowed]
     stale = sorted(allowed - keys)

@@ -477,8 +477,12 @@ task rename_fasta_header {
   }
   command <<<
     set -e
+    # values pass through files, never spliced into this script, so they can't be parsed as code
+    # (new_name can come from free-text NCBI BioSample attributes)
+    NEW_NAME="$(< "~{write_lines([new_name])}")"
+    OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
     file_utils rename_fasta_sequences \
-      "~{genome_fasta}" "~{out_basename}.fasta" "~{new_name}"
+      "~{genome_fasta}" "${OUT_BASENAME}.fasta" "$NEW_NAME"
   >>>
   output {
     File renamed_fasta = "~{out_basename}.fasta"
@@ -1620,37 +1624,46 @@ task vadr {
       exit 1
     fi
 
+    # v-annotate.pl passes its file and directory names through a shell internally, so it runs on
+    # fixed names and its outputs are renamed to out_basename afterwards (pick other fixed names if
+    # out_basename happens to equal one of them)
+    VADR_IN=vadr_input.fasta
+    VADR_OUT=vadr_output
+    if [ "${OUT_BASENAME}" = "$VADR_IN" ] || [ "${OUT_BASENAME}" = "$VADR_OUT" ]; then
+      VADR_IN=vadr_input_tmp.fasta
+      VADR_OUT=vadr_output_tmp
+    fi
+
     # remove terminal ambiguous nucleotides
     /opt/vadr/vadr/miniscripts/fasta-trim-terminal-ambigs.pl \
       "~{genome_fasta}" \
       ~{'--minlen ' + minlen} \
       ~{'--maxlen ' + maxlen} \
-      > vadr_input.fasta
+      > "$VADR_IN"
 
     # split vadr_opts into arguments with xargs quoting rules,
     # but without evaluating it: it passes through a file, never spliced into this script
     xargs -r printf '%s\n' < "~{write_lines([select_first([vadr_opts, ''])])}" > vadr_opts.argv || exit 1
     mapfile -t VADR_OPTS < vadr_opts.argv
 
-    # run VADR. v-annotate.pl passes its file and directory names through a shell internally,
-    # so run it on fixed names and rename its outputs to out_basename afterwards
+    # run VADR
     v-annotate.pl \
       "${VADR_OPTS[@]}" \
       --split --cpu `nproc` \
       --mdir "$VADR_MODEL_DIR" \
-      vadr_input.fasta \
-      vadr_output
+      "$VADR_IN" \
+      "$VADR_OUT"
     mkdir "${OUT_BASENAME}"
     shopt -s dotglob nullglob
-    for f in vadr_output/*; do
-      name="${f#vadr_output/}"
-      if [[ "$name" == vadr_output* ]]; then
-        name="${OUT_BASENAME}${name#vadr_output}"
+    for f in "$VADR_OUT"/*; do
+      name="${f#"$VADR_OUT"/}"
+      if [[ "$name" == "$VADR_OUT"* ]]; then
+        name="${OUT_BASENAME}${name#"$VADR_OUT"}"
       fi
       mv "$f" "${OUT_BASENAME}/${name}"
     done
     shopt -u dotglob nullglob
-    rmdir vadr_output
+    rmdir "$VADR_OUT"
 
     # package everything for output
     tar -C "${OUT_BASENAME}" -czvf "${OUT_BASENAME}.vadr.tar.gz" .

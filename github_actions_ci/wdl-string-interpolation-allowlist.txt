@@ -112,8 +112,6 @@ pipes/WDL/tasks/tasks_ncbi.wdl	package_special_genbank_ftp_submission	submission
 pipes/WDL/tasks/tasks_ncbi.wdl	package_special_genbank_ftp_submission	wizard
 pipes/WDL/tasks/tasks_ncbi.wdl	prefix_fasta_header	out_basename
 pipes/WDL/tasks/tasks_ncbi.wdl	prefix_fasta_header	prefix
-pipes/WDL/tasks/tasks_ncbi.wdl	rename_fasta_header	new_name
-pipes/WDL/tasks/tasks_ncbi.wdl	rename_fasta_header	out_basename
 pipes/WDL/tasks/tasks_ncbi.wdl	sra_meta_prep	instrument_model
 pipes/WDL/tasks/tasks_ncbi.wdl	sra_meta_prep	out_name
 pipes/WDL/tasks/tasks_ncbi.wdl	sra_meta_prep	platform

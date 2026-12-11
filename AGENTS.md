@@ -126,7 +126,8 @@ mapfile -t EXTRA_OPTS < extra_opts.argv                             # then "${EX
 xargs splits on whitespace; single and double quotes group words, and a backslash escapes the next
 character only outside quotes (inside double quotes it is literal, unlike bash). `$VAR`, `$(...)`,
 globs and `~` are never expanded. On unbalanced quotes xargs prints the words it parsed so far and
-exits 1, so keep the `|| exit 1` even under `set -e`.
+exits 1. `set -e` already stops the task there, but keep the `|| exit 1` so the idiom also fails safely
+in tasks without `set -e` or where `set -e` is suppressed (inside `if`, `&&` or `||`).
 
 To test whether an optional input was given, use WDL's `defined()` (`if ~{defined(x)}; then`), not a
 file test: Cromwell writes `write_lines([])` as a single newline while miniwdl writes an empty file.

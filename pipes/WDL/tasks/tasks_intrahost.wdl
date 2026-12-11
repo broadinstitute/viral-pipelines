@@ -190,7 +190,9 @@ task lofreq {
       -f reference.fasta \
       -o lofreq_calls.vcf \
       sorted.bam
-    mv lofreq_calls.vcf "${OUT_BASENAME}.vcf"
+    if [ "${OUT_BASENAME}" != lofreq_calls ]; then
+      mv lofreq_calls.vcf "${OUT_BASENAME}.vcf"
+    fi
   >>>
 
   output {
