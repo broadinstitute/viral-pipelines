@@ -235,21 +235,27 @@ task merge_coverage_per_position {
   command <<<
     set -e
 
-    python3<<CODE
+    # file paths and names pass through files, never spliced into this script, so they can't be
+    # parsed as code (coverage file names carry sample names, which come from BAM headers)
+    python3<<'CODE'
     import os
     import pandas as pd
     from functools import reduce
     import Bio.SeqIO
 
+    def wdl_lines(path):
+        with open(path, 'rt') as inf:
+            return [line.rstrip('\n') for line in inf if line.strip()]
+
     # get genome length
     genome_length = 0
-    with open('~{ref_fasta}', 'rt') as inf:
+    with open(wdl_lines("~{write_lines([ref_fasta])}")[0], 'rt') as inf:
       for seq in Bio.SeqIO.parse(inf, 'fasta'):
         genome_length += len(seq.seq.replace("-",""))
 
     # Loop through a list of file paths and read in each depth.tsv generated as part of assemble_refbased
     depths_dfs = []
-    for in_tsv in ("~{sep='", "' coverage_tsvs}"):
+    for in_tsv in wdl_lines("~{write_lines(coverage_tsvs)}"):
         sample_name = '.'.join(os.path.basename(in_tsv).split('.')[:-2])
         sample_depths_df = pd.read_csv(in_tsv, sep='\t', header=None
             ).rename(columns={0:'Ref',1:'Position',2:sample_name})
@@ -265,7 +271,7 @@ task merge_coverage_per_position {
     dummy_df = pd.DataFrame([range(1,genome_length)]).T.rename(columns={0:'Position'})
     df_merged = df_merged.merge(dummy_df, on='Position', how='right').fillna(0)
     df_merged = df_merged.drop(['Ref'], axis=1)
-    df_merged.to_csv("~{out_report_name}", index=False)
+    df_merged.to_csv(wdl_lines("~{write_lines([out_report_name])}")[0], index=False)
     CODE
   >>>
 

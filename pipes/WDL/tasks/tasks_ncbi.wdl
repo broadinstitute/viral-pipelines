@@ -1625,14 +1625,17 @@ task vadr {
     fi
 
     # v-annotate.pl passes its file and directory names through a shell internally, so it runs on
-    # fixed names and its outputs are renamed to out_basename afterwards (pick other fixed names if
-    # out_basename happens to equal one of them)
+    # fixed names (the model directory through a symlink) and its outputs are renamed to
+    # out_basename afterwards (pick other fixed names if out_basename happens to equal one of them)
     VADR_IN=vadr_input.fasta
     VADR_OUT=vadr_output
-    if [ "${OUT_BASENAME}" = "$VADR_IN" ] || [ "${OUT_BASENAME}" = "$VADR_OUT" ]; then
+    VADR_MDIR=vadr_mdir
+    if [ "${OUT_BASENAME}" = "$VADR_IN" ] || [ "${OUT_BASENAME}" = "$VADR_OUT" ] || [ "${OUT_BASENAME}" = "$VADR_MDIR" ]; then
       VADR_IN=vadr_input_tmp.fasta
       VADR_OUT=vadr_output_tmp
+      VADR_MDIR=vadr_mdir_tmp
     fi
+    ln -s "$VADR_MODEL_DIR" "$VADR_MDIR"
 
     # remove terminal ambiguous nucleotides
     /opt/vadr/vadr/miniscripts/fasta-trim-terminal-ambigs.pl \
@@ -1645,12 +1648,21 @@ task vadr {
     # but without evaluating it: it passes through a file, never spliced into this script
     xargs -r printf '%s\n' < "~{write_lines([select_first([vadr_opts, ''])])}" > vadr_opts.argv || exit 1
     mapfile -t VADR_OPTS < vadr_opts.argv
+    # in --split mode v-annotate.pl also copies option values into scripts that it runs through a
+    # shell, so allow only characters that can't be shell syntax
+    VADR_OPT_RE='^[-A-Za-z0-9_.,:=+/]+$'
+    for opt in "${VADR_OPTS[@]}"; do
+      if ! [[ "$opt" =~ $VADR_OPT_RE ]]; then
+        echo "ERROR: vadr_opts may contain only letters, digits and -_.,:=+/ but has: $opt" >&2
+        exit 1
+      fi
+    done
 
     # run VADR
     v-annotate.pl \
       "${VADR_OPTS[@]}" \
       --split --cpu `nproc` \
-      --mdir "$VADR_MODEL_DIR" \
+      --mdir "$VADR_MDIR" \
       "$VADR_IN" \
       "$VADR_OUT"
     mkdir "${OUT_BASENAME}"

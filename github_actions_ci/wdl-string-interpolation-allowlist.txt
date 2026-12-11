@@ -208,7 +208,6 @@ pipes/WDL/tasks/tasks_reports.wdl	alignment_metrics	out_basename
 pipes/WDL/tasks/tasks_reports.wdl	compare_two_genomes	out_basename
 pipes/WDL/tasks/tasks_reports.wdl	coverage_report	out_report_name
 pipes/WDL/tasks/tasks_reports.wdl	fastqc	reads_basename
-pipes/WDL/tasks/tasks_reports.wdl	merge_coverage_per_position	out_report_name
 pipes/WDL/tasks/tasks_reports.wdl	multiqc_from_bams	config_yaml
 pipes/WDL/tasks/tasks_reports.wdl	multiqc_from_bams	report_filename
 pipes/WDL/tasks/tasks_reports.wdl	plot_coverage	binning_summary_statistic

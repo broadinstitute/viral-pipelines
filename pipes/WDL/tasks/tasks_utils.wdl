@@ -356,7 +356,7 @@ task sed {
         REPLACE="$(< "~{write_lines([replace])}")"
         OUTFILENAME="$(< "~{write_lines([outfilename])}")"
 
-        # write the s command to a sed script, delimited by \001; reject values containing a
+        # build the s command delimited by \001; reject values containing a
         # newline or \001 so neither can end the s command early and append other sed commands
         for value in "$SEARCH" "$REPLACE"; do
             if [[ "$value" == *$'\n'* || "$value" == *$'\001'* ]]; then
@@ -364,8 +364,10 @@ task sed {
                 exit 1
             fi
         done
-        printf 's\001%s\001%s\001g\n' "$SEARCH" "$REPLACE" > replace.sed
-        sed -f replace.sed "~{infile}" > "$OUTFILENAME"
+        # (passed with -e rather than through a script file, which an outfilename of the same
+        # name would truncate before sed reads it)
+        PROGRAM="$(printf 's\001%s\001%s\001g' "$SEARCH" "$REPLACE")"
+        sed -e "$PROGRAM" "~{infile}" > "$OUTFILENAME"
     >>>
     runtime {
         docker: "ubuntu"

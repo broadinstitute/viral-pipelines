@@ -139,6 +139,13 @@ In Python heredocs, use a quoted delimiter (`<<'CODE'`) and load values with
 a command placeholder (it reads the literal's `}` as the end of the placeholder), so declare it in the
 task body (`Map[String,String] cfg = {...}`) and write `~{write_json(cfg)}`.
 
+`File` inputs need the same care in an unquoted heredoc: engines keep a file's basename when they
+localize it, and names often carry sample names (from BAM headers or data tables), so pass
+`Array[File]` paths with `write_lines()` too. Some tools also run parts of their own command line
+through a shell (`lofreq call-parallel`, `augur tree --tree-builder-args`, VADR's `v-annotate.pl`,
+which re-shells its file names and, with `--split`, its option values). For those, give the tool fixed
+file names and rename afterwards, and restrict option values to characters that can't be shell syntax.
+
 `github_actions_ci/check-wdl-string-interpolation.py` flags new String placeholders in task commands
 (CI job `lint_wdl_string_interpolation`). Its allowlist holds existing findings and may only shrink:
 when you fix one, delete its line.
