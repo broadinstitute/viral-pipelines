@@ -95,7 +95,6 @@ task get_bam_samplename {
   >>>
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -151,7 +150,6 @@ task get_sample_meta {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -223,7 +221,6 @@ task merge_and_reheader_bams {
 
     runtime {
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu: 4
         disks: "local-disk ~{disk_size} LOCAL"
@@ -306,7 +303,6 @@ task rmdup_ubam {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{mem_gb} GB"
     cpu:    2
     disks: "local-disk ~{disk_size} LOCAL"
@@ -411,7 +407,6 @@ task bbnorm_bam {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{mem_gb} GB"
     cpu:    cpu_count
     disks: "local-disk ~{disk_size} LOCAL"
@@ -472,7 +467,6 @@ task downsample_bams {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 8])} GB"
     cpu:    4
     disks: "local-disk ~{disk_size} LOCAL"
@@ -538,7 +532,6 @@ task FastqToUBAM {
   >>>
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     cpu: cpus
     memory: "~{mem_gb} GB"
     disks: "local-disk ~{disk_size} LOCAL"
@@ -569,7 +562,6 @@ task read_depths {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     cpu:    2
     memory: "3 GB"
     disks: "local-disk ~{disk_size} HDD"

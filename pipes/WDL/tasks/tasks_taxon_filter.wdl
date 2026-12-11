@@ -122,7 +122,6 @@ task deplete_taxa {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb_actual} GB"
     cpu: cpu_actual
     disks: "local-disk ~{disk_size} LOCAL"
@@ -184,7 +183,6 @@ task filter_to_taxon {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"
@@ -221,7 +219,6 @@ task build_lastal_db {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 2
     disks: "local-disk ~{disk_size} LOCAL"

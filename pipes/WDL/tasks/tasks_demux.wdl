@@ -32,7 +32,6 @@ task merge_tarballs {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"
@@ -131,7 +130,6 @@ task revcomp_i5 {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu:    1
     disks: "local-disk ~{disk_size} HDD"
@@ -649,7 +647,6 @@ task illumina_demux {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 200])} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -864,7 +861,6 @@ task get_illumina_run_metadata {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 4])} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} LOCAL"
@@ -882,6 +878,11 @@ task validate_samplesheet {
     File   samplesheet
     String docker = "python:slim"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     samplesheet: {
       description: "Tab-delimited samplesheet. viral-pipelines requires a non-empty 'sample', 'library_id_per_sample', and 'barcode_1' on every row; this is deliberately stricter than viral-ngs, which requires only 'sample' and 'barcode_1'. 'barcode_2' (dual index) is optional but all-or-nothing across rows, and is reported as has_barcode2. 'barcode_3' (inner/inline index) is optional and may be set on some rows but not others; it is reported as has_barcode3. The four SRA columns (library_strategy, library_source, library_selection, design_description) are optional and reported as has_sra_metadata.",
@@ -994,7 +995,7 @@ task validate_samplesheet {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
   }
@@ -1221,7 +1222,6 @@ task demux_fastqs {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb_actual} GB"
     cpu: cpu_actual
     disks: "local-disk ~{disk_size} LOCAL"
@@ -1270,7 +1270,6 @@ task merge_demux_metrics {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "4 GB"
     cpu: 2
     disks: "local-disk 50 HDD"

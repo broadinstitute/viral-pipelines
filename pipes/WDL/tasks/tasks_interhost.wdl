@@ -128,7 +128,6 @@ task subsample_by_cases {
     >>>
     runtime {
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    2
         disks:  "local-disk 200 HDD"
@@ -190,7 +189,6 @@ task multi_align_mafft_ref {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 60])} GB"
     cpu: 8
     disks: "local-disk ~{disk_size} HDD"
@@ -236,7 +234,6 @@ task multi_align_mafft {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 30])} GB"
     cpu: 8
     disks: "local-disk ~{disk_size} HDD"
@@ -328,7 +325,6 @@ task beast {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "7 GB"
     cpu:    4
     disks: "local-disk ~{disk_size} HDD"
@@ -369,7 +365,6 @@ task index_ref {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     cpu: 2
     memory: "~{select_first([machine_mem_gb, 4])} GB"
     disks: "local-disk ~{disk_size} HDD"
@@ -399,7 +394,6 @@ task trimal_clean_msa {
   }
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     cpu: 4
     disks: "local-disk ~{disk_size} HDD"
@@ -458,7 +452,6 @@ task merge_vcfs_bcftools {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 3])} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -520,7 +513,6 @@ task merge_vcfs_gatk {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 3])} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -587,7 +579,6 @@ task reconstructr {
 
   runtime {
     docker: docker
-    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: cpus
     disks: "local-disk ~{disk_size} HDD"

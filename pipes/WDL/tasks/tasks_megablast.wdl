@@ -52,7 +52,6 @@ task trim_rmdup_subsamp {
 
     runtime {
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} LOCAL"
@@ -150,7 +149,6 @@ task lca_megablast {
 
     runtime {
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} HDD"
@@ -230,7 +228,6 @@ task ChunkBlastHits {
 
     runtime {
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         cpu:    cpu
         memory: "~{machine_mem_gb} GB"
         disks: "local-disk ~{disk_size_gb} LOCAL"
@@ -404,7 +401,6 @@ task blastoff {
 
     runtime{
         docker: docker
-        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} HDD"
