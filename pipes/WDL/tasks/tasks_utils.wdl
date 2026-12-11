@@ -75,7 +75,7 @@ task unpack_archive_to_bucket_path {
             description: "(tar) If specified, tar extraction excludes this many top-level directories. (i.e. if all files of a tarball are containined within a top-level subdirectory, and archive_wrapper_directories_to_strip=1, the files files will be extracted without being placed into a corresponding output sub-directory. Equivalent to the parameter '--strip-components' of GNU tar."
         }
         tar_opts: {
-            description: "(tar) Options to pass to GNU tar during extraction. By default includes: '-v --ignore-zeros --no-ignore-command-error'"
+            description: "(tar) Options to pass to GNU tar during extraction. By default includes: '-v --ignore-zeros --no-ignore-command-error'. Split into arguments like a shell would (quotes and backslashes are honored) but never evaluated. Treat as trusted configuration: tar options such as --to-command run programs."
         }
 
         # 'gcloud storage cp' params
@@ -111,10 +111,12 @@ task unpack_archive_to_bucket_path {
             exit 1
         fi
 
-        if ~{if(defined(gcloud_access_token)) then 'true' else 'false'}; then
+        # String inputs pass through files, never spliced into this script, so they can't be parsed as code
+        GCLOUD_ACCESS_TOKEN_FILE="~{write_lines(select_all([gcloud_access_token]))}"
+        if [ -s "$GCLOUD_ACCESS_TOKEN_FILE" ]; then
             # set access token env var expected by gcloud,
             # if provided by the user
-            CLOUDSDK_AUTH_ACCESS_TOKEN="~{gcloud_access_token}"
+            CLOUDSDK_AUTH_ACCESS_TOKEN="$(< "$GCLOUD_ACCESS_TOKEN_FILE")"
         else
             CLOUDSDK_AUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)"
         fi
@@ -129,7 +131,7 @@ task unpack_archive_to_bucket_path {
         # check whether the bucket path prefix begins with "gs://" and if not, 
         # prepend the 'protocol'; also strip leading or trailing slash if present
         # (for flexibility; this way the user can specify the bucket path prefix with or without the protocol)
-        bucket_path_prefix=$(echo "~{bucket_path_prefix}" | sed -e 's|^gs://||' -e 's|/$||' -e 's|^/*||' -e 's|^|gs://|')
+        bucket_path_prefix=$(sed -e 's|^gs://||' -e 's|/$||' -e 's|^/*||' -e 's|^|gs://|' "~{write_lines([bucket_path_prefix])}")
         
         # check that, excluding the gs:// 'protocol' prefix, the bucket path prefix is not empty
         if [ -z "${bucket_path_prefix/#gs:\/\//}" ]; then
@@ -142,12 +144,40 @@ task unpack_archive_to_bucket_path {
         # the user having the permissions needed to view the IAM policies
         # that determine their (write) access to the bucket 
         if ! echo "write_test" | gcloud storage cp --verbosity error - "${bucket_path_prefix}/.tmp/test-write-access.txt" --quiet; then
-            echo "ERROR: user does not have write access to the target bucket: ~{bucket_path_prefix}" >&2
+            echo "ERROR: user does not have write access to the target bucket: ${bucket_path_prefix}" >&2
             exit 1
         else
             # clean up the test file if the write test was successful
             gcloud storage rm "${bucket_path_prefix}/.tmp/test-write-access.txt"
         fi
+
+        # destination within the bucket
+        OUT_DIR_NAME_FILE="~{write_lines(select_all([out_dir_name]))}"
+        DESTINATION="${bucket_path_prefix}"
+        if [ -s "$OUT_DIR_NAME_FILE" ]; then
+            DESTINATION="${bucket_path_prefix}/$(< "$OUT_DIR_NAME_FILE")"
+        fi
+
+        # split tar_opts and gcloud_storage_cp_opts into arguments the way a shell would (honoring
+        # quotes and backslashes) but without evaluating them
+        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv
+        mapfile -t TAR_OPTS < tar_opts.argv
+        xargs -r printf '%s\n' < "~{write_lines([gcloud_storage_cp_opts])}" > gcloud_storage_cp_opts.argv
+        mapfile -t GCLOUD_STORAGE_CP_OPTS < gcloud_storage_cp_opts.argv
+
+        # tar runs --to-command through 'sh -c', so give it a fixed script and pass values
+        # through the environment rather than building a command string out of them
+        export DESTINATION
+        GCLOUD_STORAGE_CP_OPTS_ARGV="$(pwd)/gcloud_storage_cp_opts.argv"
+        export GCLOUD_STORAGE_CP_OPTS_ARGV
+        UPLOAD_MEMBER_SCRIPT="$(pwd)/upload_tar_member_to_bucket.sh"
+        cat > "$UPLOAD_MEMBER_SCRIPT" <<'UPLOAD_SCRIPT'
+        #!/bin/bash
+        set -e
+        mapfile -t GCLOUD_STORAGE_CP_OPTS < "$GCLOUD_STORAGE_CP_OPTS_ARGV"
+        exec gcloud storage cp "${GCLOUD_STORAGE_CP_OPTS[@]}" ~{if clobber_existing then "" else "--no-clobber"} --verbosity error - "${DESTINATION}/${TAR_REALNAME}"
+        UPLOAD_SCRIPT
+        chmod +x "$UPLOAD_MEMBER_SCRIPT"
 
         # for each of the input archives provided, extract the contents to the target bucket
         # either directly via pipe, or from an intermediate location on disk
@@ -167,9 +197,9 @@ task unpack_archive_to_bucket_path {
                 #
                 #   documentation here:
                 #     https://www.gnu.org/software/tar/manual/html_section/extract-options.html#Writing-to-an-External-Program
-                tar ~{tar_opts} -x \
+                tar "${TAR_OPTS[@]}" -x \
                     ~{if(defined(archive_wrapper_directories_to_strip)) then "--strip-components=~{archive_wrapper_directories_to_strip}" else ""} \
-                    --to-command='gcloud storage cp ~{gcloud_storage_cp_opts} ~{if clobber_existing then "" else "--no-clobber"} --verbosity error - '"${bucket_path_prefix}~{if(defined(out_dir_name)) then '/~{out_dir_name}' else ''}/"'${TAR_REALNAME}' \
+                    --to-command="$UPLOAD_MEMBER_SCRIPT" \
                     -f "${input_archive}"
             
             # otherwise extract to disk and then upload to the bucket
@@ -180,7 +210,7 @@ task unpack_archive_to_bucket_path {
                 mkdir -p extracted_tmp
 
                 # extract the archive to the temporary directory
-                tar ~{tar_opts} -x \
+                tar "${TAR_OPTS[@]}" -x \
                 --directory "./extracted_tmp" \
                 ~{if(defined(archive_wrapper_directories_to_strip)) then "--strip-components=~{archive_wrapper_directories_to_strip}" else ""} \
                 -f "${input_archive}"
@@ -194,8 +224,8 @@ task unpack_archive_to_bucket_path {
                     --recursive \
                     ~{if clobber_existing then "" else "--no-clobber"} \
                     --verbosity warning \
-                    ~{gcloud_storage_cp_opts} \
-                    ./ "${bucket_path_prefix}~{if(defined(out_dir_name)) then '/~{out_dir_name}' else ''}"
+                    "${GCLOUD_STORAGE_CP_OPTS[@]}" \
+                    ./ "${DESTINATION}"
 
                 popd 
                 rm -r ./extracted_tmp
@@ -320,7 +350,22 @@ task sed {
     }
     Int disk_size = 375
     command <<<
-        sed 's/~{search}/~{replace}/g' "~{infile}" > "~{outfilename}"
+        set -e
+        # values pass through files, never spliced into this script, so they can't be parsed as code
+        SEARCH="$(< "~{write_lines([search])}")"
+        REPLACE="$(< "~{write_lines([replace])}")"
+        OUTFILENAME="$(< "~{write_lines([outfilename])}")"
+
+        # write the s command to a sed script, delimited by \001; reject values containing a
+        # newline or \001 so neither can end the s command early and append other sed commands
+        for value in "$SEARCH" "$REPLACE"; do
+            if [[ "$value" == *$'\n'* || "$value" == *$'\001'* ]]; then
+                echo "ERROR: search and replace may not contain newlines or the ASCII 0x01 character" >&2
+                exit 1
+            fi
+        done
+        printf 's\001%s\001%s\001g\n' "$SEARCH" "$REPLACE" > replace.sed
+        sed -f replace.sed "~{infile}" > "$OUTFILENAME"
     >>>
     runtime {
         docker: "ubuntu"
@@ -345,9 +390,14 @@ task tar_extract {
         String tar_opts = "-z"
     }
     command <<<
+        set -e
+        # split tar_opts into arguments the way a shell would (honoring quotes and backslashes)
+        # but without evaluating it: it passes through a file, never spliced into this script
+        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv
+        mapfile -t TAR_OPTS < tar_opts.argv
         mkdir -p unpack
         cd unpack
-        tar -xv ~{tar_opts} -f "~{tar_file}"
+        tar -xv "${TAR_OPTS[@]}" -f "~{tar_file}"
     >>>
     runtime {
         docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
@@ -415,6 +465,19 @@ task download_from_url {
         # enforce that only one source of expected md5 hash can be provided
         ~{if defined(md5_hash_expected) && defined(md5_hash_expected_file_url) then 'echo "The inputs \'md5_hash_expected\' and \'md5_hash_expected_file_url\' cannot both be specified; please provide only one."; exit 1;' else ''}
 
+        # String inputs pass through files, never spliced into this script, so they can't be parsed as code
+        URL_TO_DOWNLOAD="$(< "~{write_lines([url_to_download])}")"
+        REQUEST_METHOD="$(< "~{write_lines([request_method])}")"
+        OUTPUT_FILENAME_FILE="~{write_lines(select_all([output_filename]))}"
+        WGET_ARGS=(--method "$REQUEST_METHOD")
+        if [ -s "$OUTPUT_FILENAME_FILE" ]; then
+            WGET_ARGS+=(--output-document "$(< "$OUTPUT_FILENAME_FILE")")
+        fi
+        # split additional_wget_opts into arguments the way a shell would (honoring quotes and
+        # backslashes) but without evaluating it
+        xargs -r printf '%s\n' < "~{write_lines(select_all([additional_wget_opts]))}" > additional_wget_opts.argv
+        mapfile -t ADDITIONAL_WGET_OPTS < additional_wget_opts.argv
+
         mkdir -p "~{download_subdir_local}/tmp"
         
         pushd "~{download_subdir_local}"
@@ -422,9 +485,6 @@ task download_from_url {
         # ---- download desired file
         pushd "tmp"
 
-        # if a URL-encoded version of the requested download is needed
-        #encoded_url=$(python3 -c "import urllib.parse; print urllib.parse.quote('''~{url_to_download}''')")
-        
         # get the desired file using wget
         # --content-disposition = use the file name suggested by the server via the Content-Disposition header
         # --trust-server-names = ...and in the event of a redirect, use the value of the final page rather than that of the original url
@@ -432,12 +492,11 @@ task download_from_url {
         wget \
         --read-timeout 3 --waitretry 30 \
         --no-verbose \
-        --method ~{request_method} \
-        ~{if defined(output_filename) then "--output-document ~{output_filename}" else ""} \
+        "${WGET_ARGS[@]}" \
         --tries ~{request_max_retries} \
-        --content-disposition --trust-server-names ~{additional_wget_opts} \
-        '~{url_to_download}' \
-        ~{if save_response_header_to_file then "--save-headers" else ""} || (echo "ERROR: request to ~{request_method} file from URL failed: ~{url_to_download}"; exit 1)
+        --content-disposition --trust-server-names "${ADDITIONAL_WGET_OPTS[@]}" \
+        "$URL_TO_DOWNLOAD" \
+        ~{if save_response_header_to_file then "--save-headers" else ""} || (echo "ERROR: request to ${REQUEST_METHOD} file from URL failed: ${URL_TO_DOWNLOAD}"; exit 1)
 
         # ----
 
@@ -458,7 +517,7 @@ task download_from_url {
 
         # (only for http(s)) split http response headers from response body
         # since wget stores both in a single file separated by a couple newlines
-        if [[ "~{url_to_download}" =~ ^https?:// ]] && ~{if save_response_header_to_file then "true" else "false"}; then
+        if [[ "$URL_TO_DOWNLOAD" =~ ^https?:// ]] && ~{if save_response_header_to_file then "true" else "false"}; then
             echo "Saving response headers separately..."
             csplit -f response -s "tmp/${downloaded_file_name}" $'/^\r$/+1' && \
                 mv response00 "../${downloaded_file_name}.headers" && \
@@ -502,11 +561,11 @@ task download_from_url {
         md5sum_of_downloaded=$(md5sum --binary "~{download_subdir_local}/${downloaded_file_name}" | cut -f1 -d' ' | tee MD5_SUM_OF_DOWNLOADED_FILE)
 
         if ~{if defined(md5_hash_expected) then 'true' else 'false'}; then
-            md5_hash_expected="~{md5_hash_expected}"
+            md5_hash_expected="$(< "~{write_lines(select_all([md5_hash_expected]))}")"
             check_md5_sum "$md5_hash_expected" "$md5sum_of_downloaded"
         fi
         if ~{if defined(md5_hash_expected_file_url) then 'true' else 'false'}; then
-            md5_hash_expected="$(curl --silent ~{md5_hash_expected_file_url} | cut -f1 -d' ')"
+            md5_hash_expected="$(curl --silent "$(< "~{write_lines(select_all([md5_hash_expected_file_url]))}")" | cut -f1 -d' ')"
             check_md5_sum "$md5_hash_expected" "$md5sum_of_downloaded"
         fi
 

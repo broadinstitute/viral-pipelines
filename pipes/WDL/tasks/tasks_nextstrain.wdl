@@ -1338,13 +1338,22 @@ task draft_augur_tree {
     command <<<
         set -e
         augur version > VERSION
+
+        # tree_builder_args passes through a file, never spliced into this script, so it can't be
+        # parsed as code; augur splits it into arguments for the tree builder itself
+        TREE_BUILDER_ARGS_FILE="~{write_lines(select_all([tree_builder_args]))}"
+        TREE_BUILDER_ARGS=()
+        if [ -s "$TREE_BUILDER_ARGS_FILE" ]; then
+          TREE_BUILDER_ARGS=(--tree-builder-args="$(< "$TREE_BUILDER_ARGS_FILE")")
+        fi
+
         AUGUR_RECURSION_LIMIT=100000 augur tree --alignment "~{msa_or_vcf}" \
             --output "~{out_basename}_~{method}.nwk" \
             --method "~{method}" \
             --substitution-model ~{default="GTR" substitution_model} \
             ~{"--exclude-sites " + exclude_sites} \
             ~{"--vcf-reference " + vcf_reference} \
-            ~{"--tree-builder-args " + tree_builder_args} \
+            "${TREE_BUILDER_ARGS[@]}" \
             --nthreads auto
         cat /proc/uptime | cut -f 1 -d ' ' > UPTIME_SEC
         cat /proc/loadavg > CPU_LOAD

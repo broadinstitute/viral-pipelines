@@ -96,9 +96,6 @@ pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	out_basename
 pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	sequence_id_override
 pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_table	base
 pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_table	sanitized_id_col
-pipes/WDL/tasks/tasks_ncbi.wdl	download_annotations	combined_out_prefix
-pipes/WDL/tasks/tasks_ncbi.wdl	download_fasta	out_prefix
-pipes/WDL/tasks/tasks_ncbi.wdl	download_fasta_from_accession_string	out_prefix
 pipes/WDL/tasks/tasks_ncbi.wdl	download_ref_genomes_from_tsv	emailAddress
 pipes/WDL/tasks/tasks_ncbi.wdl	generate_author_sbt_file	author_list
 pipes/WDL/tasks/tasks_ncbi.wdl	generate_author_sbt_file	out_base
@@ -286,8 +283,6 @@ pipes/WDL/tasks/tasks_terra.wdl	upload_reads_assemblies_entities_tsv	workspace_n
 pipes/WDL/tasks/tasks_utils.wdl	cat_except_headers	out_filename
 pipes/WDL/tasks/tasks_utils.wdl	concatenate	output_name
 pipes/WDL/tasks/tasks_utils.wdl	download_from_url	download_subdir_local
-pipes/WDL/tasks/tasks_utils.wdl	download_from_url	output_filename
-pipes/WDL/tasks/tasks_utils.wdl	download_from_url	request_method
 pipes/WDL/tasks/tasks_utils.wdl	fasta_to_ids	basename
 pipes/WDL/tasks/tasks_utils.wdl	fetch_col_from_tsv	col
 pipes/WDL/tasks/tasks_utils.wdl	fetch_col_from_tsv	out_name
@@ -302,7 +297,6 @@ pipes/WDL/tasks/tasks_utils.wdl	raise	message
 pipes/WDL/tasks/tasks_utils.wdl	rename_file	out_filename
 pipes/WDL/tasks/tasks_utils.wdl	s3_copy	s3_uri_prefix
 pipes/WDL/tasks/tasks_utils.wdl	sanitize_fasta_headers	out_filename
-pipes/WDL/tasks/tasks_utils.wdl	sed	outfilename
 pipes/WDL/tasks/tasks_utils.wdl	string_split	delimiter
 pipes/WDL/tasks/tasks_utils.wdl	string_split	joined_string
 pipes/WDL/tasks/tasks_utils.wdl	today	timezone
@@ -314,8 +308,6 @@ pipes/WDL/tasks/tasks_utils.wdl	tsv_join	out_suffix
 pipes/WDL/tasks/tasks_utils.wdl	tsv_stack	out_basename
 pipes/WDL/tasks/tasks_utils.wdl	tsv_to_csv	out_basename
 pipes/WDL/tasks/tasks_utils.wdl	unique_strings	separator
-pipes/WDL/tasks/tasks_utils.wdl	unpack_archive_to_bucket_path	bucket_path_prefix
-pipes/WDL/tasks/tasks_utils.wdl	unpack_archive_to_bucket_path	out_dir_name
 pipes/WDL/tasks/tasks_utils.wdl	zcat	output_name
 pipes/WDL/workflows/create_enterics_qc_viz.wdl	create_viz	assembly_length
 pipes/WDL/workflows/create_enterics_qc_viz.wdl	create_viz	est_coverage_clean
