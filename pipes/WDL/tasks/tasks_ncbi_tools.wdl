@@ -560,6 +560,7 @@ task group_sra_bams_by_biosample {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

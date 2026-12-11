@@ -17,6 +17,7 @@ task max {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -71,6 +72,7 @@ task group_bams_by_sample {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

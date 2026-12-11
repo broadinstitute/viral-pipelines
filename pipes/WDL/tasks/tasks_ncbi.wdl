@@ -443,6 +443,7 @@ task prefix_fasta_header {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -575,6 +576,7 @@ task gisaid_meta_prep {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -598,6 +600,7 @@ task lookup_table_by_filename {
   }
   runtime {
     docker: docker
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -816,6 +819,7 @@ task biosample_to_table {
   }
   runtime {
     docker: docker
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1062,6 +1066,7 @@ task biosample_to_genbank {
   }
   runtime {
     docker: docker
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1558,7 +1563,7 @@ task vadr {
     String? vadr_model_tar_subdir
 
     String out_basename = basename(genome_fasta, '.fasta')
-    String docker = "mirror.gcr.io/staphb/vadr:1.7.2-slim"
+    String docker = "staphb/vadr:1.7.2-slim"
     Int    mem_size = 16  # the RSV model in particular seems to consume 15GB RAM
     Int    cpus = 4
   }
@@ -1634,6 +1639,7 @@ task vadr {
   }
   runtime {
     docker: docker
+    noAddress: true
     memory: "~{mem_size} GB"
     cpu: cpus
     dx_instance_type: "mem2_ssd1_v2_x4"
@@ -1816,6 +1822,7 @@ task package_genbank_submissions {
 
   runtime {
     docker: docker
+    noAddress: true
     memory: "~{mem_size} GB"
     cpu: cpus
     dx_instance_type: "mem1_ssd1_v2_x2"

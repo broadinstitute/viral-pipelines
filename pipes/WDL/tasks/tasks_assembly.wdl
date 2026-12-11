@@ -621,6 +621,7 @@ task ivar_trim {
 
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{select_first([machine_mem_gb, 7])} GB"
         cpu: 4
         disks: "local-disk ~{disk_size} HDD"
@@ -1223,6 +1224,7 @@ task filter_bad_ntc_batches {
     >>>
     runtime {
         docker: "python:slim"
+        noAddress: true
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} HDD"

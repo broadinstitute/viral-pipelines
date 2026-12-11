@@ -85,6 +85,7 @@ task samplesheet_rename_ids {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -680,6 +681,7 @@ task map_map_setdefault {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -711,6 +713,7 @@ task merge_maps {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} LOCAL"
@@ -799,6 +802,7 @@ task group_fastq_pairs {
 
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "3 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -987,6 +991,7 @@ task validate_samplesheet {
 
   runtime {
     docker: docker
+    noAddress: true
     memory: "1 GB"
     cpu: 1
   }
@@ -1328,6 +1333,7 @@ task merge_sample_metadata {
 
   runtime {
     docker: "python:3.10-slim"
+    noAddress: true
     memory: "2 GB"
     cpu: 1
     disks: "local-disk 50 HDD"

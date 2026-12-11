@@ -15,6 +15,7 @@ task concatenate {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    cpus
         disks: "local-disk ~{disk_size} HDD"
@@ -324,6 +325,7 @@ task sed {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -582,6 +584,7 @@ task fasta_to_ids {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -606,6 +609,7 @@ task md5sum {
   }
   runtime {
     docker: "ubuntu"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -637,6 +641,7 @@ task json_dict_to_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -677,6 +682,7 @@ task fetch_row_from_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
       disks: "local-disk ~{disk_size} HDD"
@@ -717,6 +723,7 @@ task fetch_col_from_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -883,6 +890,7 @@ task tsv_to_csv {
     memory: "2 GB"
     cpu: 1
     docker: "python:slim"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -979,6 +987,7 @@ task cat_except_headers {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -999,6 +1008,7 @@ task make_empty_file {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1021,6 +1031,7 @@ task rename_file {
     memory: "2 GB"
     cpu: 2
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1040,6 +1051,7 @@ task raise {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks:  "local-disk 30 HDD"
     disk: "30 GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1069,6 +1081,7 @@ task unique_strings {
     memory: "1 GB"
     cpu: 1
     docker: "python:slim"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1090,6 +1103,7 @@ task unique_arrays {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1182,6 +1196,7 @@ task string_split {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk 50 SSD"
@@ -1270,6 +1285,7 @@ task pair_files_by_basename {
     memory: "1 GB"
     cpu: 2
     docker: "ubuntu"
+    noAddress: true
     disks:  "local-disk ~{disk_gb} HDD"
     disk: "~{disk_gb} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"

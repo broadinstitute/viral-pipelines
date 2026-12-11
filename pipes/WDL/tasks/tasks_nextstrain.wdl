@@ -313,6 +313,7 @@ task nextmeta_prep {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -471,6 +472,7 @@ task filter_segments {
     >>>
     runtime {
         docker: "python:slim"
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -870,6 +872,7 @@ task filter_subsample_sequences {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "15 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1216,6 +1219,7 @@ task augur_mafft_align {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{mem_size} GB"
         cpu :   cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1294,6 +1298,7 @@ task augur_mask_sites {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "3 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1352,6 +1357,7 @@ task draft_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu:    cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1436,6 +1442,7 @@ task refine_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -1488,6 +1495,7 @@ task ancestral_traits {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1551,6 +1559,7 @@ task ancestral_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "50 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1599,6 +1608,7 @@ task translate_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "2 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
@@ -1669,6 +1679,7 @@ task tip_frequencies {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1713,6 +1724,7 @@ task assign_clades_to_nodes {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "2 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
@@ -1761,6 +1773,7 @@ task augur_import_beast {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -1863,6 +1876,7 @@ task export_auspice_json {
     >>>
     runtime {
         docker: docker
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"

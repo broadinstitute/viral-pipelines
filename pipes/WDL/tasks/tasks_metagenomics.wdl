@@ -761,6 +761,7 @@ task krona_merge {
 
   runtime {
     docker: docker
+    noAddress: true
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

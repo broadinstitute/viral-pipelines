@@ -347,6 +347,7 @@ task assembly_bases {
 
     runtime {
         docker: docker
+        noAddress: true
         memory: "1 GB"
         cpu: 1
         disks: "local-disk ~{disk_size} HDD"
