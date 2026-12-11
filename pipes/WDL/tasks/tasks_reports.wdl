@@ -113,6 +113,7 @@ task alignment_metrics {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 4
     disks: "local-disk ~{disk_size} HDD"
@@ -211,6 +212,7 @@ task plot_coverage {
 
   runtime {
     docker: "${docker}"
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "7 GB"
     cpu: 2
     disks: "local-disk ~{disk_size} HDD"
@@ -272,6 +274,7 @@ task merge_coverage_per_position {
 
   runtime {
     docker: "${docker}"
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "2 GB"
     cpu: 2
     disks: "local-disk ~{disk_size} HDD"
@@ -314,6 +317,7 @@ task coverage_report {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "2 GB"
     cpu: 2
     disks: "local-disk ~{disk_size} HDD"
@@ -331,11 +335,6 @@ task assembly_bases {
       File   fasta
       String docker ="ubuntu"
     }
-
-    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
     Int disk_size = 50
 
     command <<<
@@ -351,7 +350,7 @@ task assembly_bases {
 
     runtime {
         docker: docker
-        noAddress: no_address
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "1 GB"
         cpu: 1
         disks: "local-disk ~{disk_size} HDD"
@@ -393,6 +392,7 @@ task fastqc {
     memory: "2 GB"
     cpu: 1
     docker: "${docker}"
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} SSD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -510,6 +510,7 @@ task align_and_count {
     memory: "~{machine_mem_gb_actual} GB"
     cpu:    cpu_actual
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x4"
@@ -543,6 +544,7 @@ task align_and_count_summary {
     memory: "7 GB"
     cpu: 8
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -589,6 +591,7 @@ task aggregate_metagenomics_reports {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "3 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -703,6 +706,7 @@ task MultiQC {
     memory: "8 GB"
     cpu: 16
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem2_ssd1_v2_x2"
@@ -892,6 +896,7 @@ task multiqc_from_bams {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{mem_final} GB"
     cpu:    cpu_final
     disks: "local-disk ~{disk_size} HDD"
@@ -933,6 +938,7 @@ task compare_two_genomes {
     memory: "3 GB"
     cpu: 2
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"

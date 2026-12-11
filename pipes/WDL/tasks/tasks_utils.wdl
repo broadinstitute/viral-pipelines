@@ -206,6 +206,7 @@ task unpack_archive_to_bucket_path {
 
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    16
         disks: "local-disk ~{disk_size} LOCAL"
@@ -923,6 +924,7 @@ task tsv_drop_cols {
     >>>
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} HDD"
@@ -959,6 +961,7 @@ task tsv_stack {
     memory: "1 GB"
     cpu: 1
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1251,6 +1254,7 @@ task filter_sequences_by_length {
     >>>
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "1 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"

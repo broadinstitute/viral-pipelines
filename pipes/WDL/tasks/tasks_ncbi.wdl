@@ -215,6 +215,7 @@ task sequencing_platform_from_bam {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "3 GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -274,6 +275,7 @@ task align_and_annot_transfer_single {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 8
     dx_instance_type: "mem2_ssd1_v2_x4"
@@ -324,6 +326,7 @@ task structured_comments {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -415,6 +418,7 @@ task structured_comments_from_aligned_bam {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "2 GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -469,6 +473,7 @@ task rename_fasta_header {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -591,11 +596,6 @@ task lookup_table_by_filename {
 
     String docker = "ubuntu"
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
   command <<<
     set -e -o pipefail
     grep ^"~{id}" ~{mapping_tsv} | cut -f ~{return_col} > OUTVAL
@@ -605,7 +605,7 @@ task lookup_table_by_filename {
   }
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -737,6 +737,7 @@ task sra_meta_prep {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -757,10 +758,6 @@ task biosample_to_table {
     String  sample_table_name  = "sample"
     String  docker = "python:slim"
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String  sanitized_id_col = "entity:~{sample_table_name}_id"
   String base = basename(basename(biosample_attributes_tsv, ".txt"), ".tsv")
   parameter_meta {
@@ -828,7 +825,7 @@ task biosample_to_table {
   }
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -858,11 +855,6 @@ task biosample_to_genbank {
     String  out_basename = basename(basename(biosample_attributes, ".txt"), ".tsv")
     String  docker = "python:slim"
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
   command <<<
     set -e
     python3<<CODE
@@ -1080,7 +1072,7 @@ task biosample_to_genbank {
   }
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1225,6 +1217,7 @@ task generate_author_sbt_file {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1317,6 +1310,7 @@ task table2asn {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1389,6 +1383,7 @@ task package_special_genbank_ftp_submission {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1581,11 +1576,6 @@ task vadr {
     Int    mem_size = 16  # the RSV model in particular seems to consume 15GB RAM
     Int    cpus = 4
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
   command <<<
     set -e
     # unpack custom VADR models or use default
@@ -1658,7 +1648,7 @@ task vadr {
   }
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{mem_size} GB"
     cpu: cpus
     dx_instance_type: "mem2_ssd1_v2_x4"
@@ -1679,11 +1669,6 @@ task package_genbank_submissions {
     Int             mem_size = 2
     Int             cpus = 1
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
   command <<<
     set -e
 
@@ -1846,7 +1831,7 @@ task package_genbank_submissions {
 
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{mem_size} GB"
     cpu: cpus
     dx_instance_type: "mem1_ssd1_v2_x2"

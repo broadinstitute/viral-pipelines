@@ -125,6 +125,7 @@ task krakenuniq {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -194,6 +195,7 @@ task build_krakenuniq_db {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} LOCAL"
     disk: "~{disk_size} GB" # TES
@@ -330,6 +332,7 @@ task kraken2 {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     cpuPlatform: "Intel Ice Lake"
@@ -379,6 +382,7 @@ task report_primary_kraken_taxa {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -416,6 +420,7 @@ task filter_refs_to_found_taxa {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "2 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} LOCAL"
@@ -568,6 +573,7 @@ task build_kraken2_db {
 
   runtime {
     docker: docker
+    noAddress: (defined(taxonomy_db_tgz) && length(standard_libraries) == 0) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} LOCAL"
     disk: "~{disk_size} GB" # TES
@@ -655,6 +661,7 @@ task blastx {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -729,6 +736,7 @@ task krona {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -745,11 +753,6 @@ task krona_merge {
     Int         machine_mem_gb = 3
     String      docker = "biocontainers/krona:v2.7.1_cv1"
   }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
   Int disk_size = 50
 
   command <<<
@@ -765,7 +768,7 @@ task krona_merge {
 
   runtime {
     docker: docker
-    noAddress: no_address
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -862,6 +865,7 @@ task filter_bam_to_taxa {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} SSD"
     disk: "~{disk_size} GB" # TES
@@ -938,6 +942,7 @@ task kaiju {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"

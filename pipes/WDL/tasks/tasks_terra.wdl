@@ -652,6 +652,7 @@ task merge_entities_tsvs {
 
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -1212,6 +1213,7 @@ task find_illumina_files_in_directory {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "3.75 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

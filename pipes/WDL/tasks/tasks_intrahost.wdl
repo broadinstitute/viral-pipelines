@@ -121,6 +121,7 @@ task polyphonia_detect_cross_contamination {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     cpu:    4
     memory: "13 GB"
     disks: "local-disk ~{disk_size} HDD"
@@ -196,6 +197,7 @@ task lofreq {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     cpu:    cpu
     memory: "7 GB"
     disks: "local-disk ~{disk_size} SSD"
@@ -239,6 +241,7 @@ task isnvs_per_sample {
   }
   runtime {
     docker: docker
+    noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     dx_instance_type: "mem1_ssd1_v2_x8"
   }

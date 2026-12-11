@@ -60,6 +60,7 @@ task pangolin_one_sample {
     >>>
     runtime {
         docker: docker
+        noAddress: (!update_dbs_now) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
         memory: "3 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -155,6 +156,7 @@ task pangolin_many_samples {
     >>>
     runtime {
         docker: docker
+        noAddress: (!update_dbs_now) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
         memory: "14 GB"
         cpu:    16
         disks: "local-disk ~{disk_size} HDD"
@@ -216,6 +218,7 @@ task sequencing_report {
     >>>
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{machine_mem_gb} GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -374,6 +377,7 @@ task sc2_meta_final {
     >>>
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "2 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -545,6 +549,7 @@ task crsp_meta_etl {
     >>>
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "2 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"

@@ -61,6 +61,7 @@ task qiime_import_from_bam {
     }
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "~{memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -142,6 +143,7 @@ task trim_reads {
 
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -192,6 +194,7 @@ task join_paired_ends {
     }
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -267,6 +270,7 @@ task deblur {
     }
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -355,6 +359,7 @@ task train_classifier {
     }
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -418,6 +423,7 @@ task tax_analysis {
 }
     runtime {
         docker: docker
+        noAddress: sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
         memory: "10 GB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
