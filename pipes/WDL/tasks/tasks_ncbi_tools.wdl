@@ -262,6 +262,7 @@ task biosample_tsv_filter_preexisting {
 task fetch_biosamples {
     input {
         Array[String]  biosample_ids
+        String         email_address
 
         String         out_basename = "biosample_attributes"
         String         docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
@@ -274,8 +275,11 @@ task fetch_biosamples {
     command <<<
         set -e
         # ids pass through a file, never spliced into this script, so they can't be parsed as code
-        mapfile -t BIOSAMPLE_IDS < "~{write_lines(biosample_ids)}"
+        # drop blank entries: Cromwell writes write_lines([]) as a lone newline, and a blank id is never valid
+        mapfile -t BIOSAMPLE_IDS < <(grep -v '^[[:space:]]*$' "~{write_lines(biosample_ids)}" || true)
+        EMAIL_ADDRESS="$(< "~{write_lines([email_address])}")"
         /opt/docker/scripts/biosample-fetch_attributes.py \
+            --email "$EMAIL_ADDRESS" \
             "${BIOSAMPLE_IDS[@]}" "~{out_basename}"
     >>>
     output {

@@ -71,6 +71,7 @@ workflow genbank_single {
         call ncbi_tools.fetch_biosamples {
             input:
                 biosample_ids = [biosample_accession],
+                email_address = email_address,
                 out_basename = "biosample_attributes-~{biosample_accession}"
         }
     }
