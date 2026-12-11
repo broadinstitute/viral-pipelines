@@ -14,6 +14,10 @@ task krakenuniq {
     String      docker = "quay.io/broadinstitute/viral-classify:2.1.33.0" #skip-global-version-pin
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 750
 
   parameter_meta {
@@ -125,6 +129,7 @@ task krakenuniq {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -149,6 +154,10 @@ task build_krakenuniq_db {
     Int      machine_mem_gb = 240
     String   docker = "quay.io/broadinstitute/viral-classify:2.1.33.0" #skip-global-version-pin
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   Int disk_size = 750
 
@@ -194,6 +203,7 @@ task build_krakenuniq_db {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} LOCAL"
     disk: "~{disk_size} GB" # TES
@@ -218,6 +228,10 @@ task kraken2 {
     Int    machine_mem_gb = 90
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     reads_bam: {
@@ -330,6 +344,7 @@ task kraken2 {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     cpuPlatform: "Intel Ice Lake"
@@ -350,6 +365,10 @@ task report_primary_kraken_taxa {
 
     String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String out_basename = basename(kraken_summary_report, '.txt')
   Int disk_size = 50
   Int machine_mem_gb = 2
@@ -379,6 +398,7 @@ task report_primary_kraken_taxa {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -399,6 +419,10 @@ task filter_refs_to_found_taxa {
 
     String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String ref_basename = basename(taxid_to_ref_accessions_tsv, '.tsv')
   String hits_basename = basename(focal_report_tsv, '.tsv')
   Int disk_size = 50
@@ -416,6 +440,7 @@ task filter_refs_to_found_taxa {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "2 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} LOCAL"
@@ -449,6 +474,10 @@ task build_kraken2_db {
     Int           machine_mem_gb = 100
     String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = (defined(taxonomy_db_tgz) && length(standard_libraries) == 0) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
 
   Int disk_size = 750
 
@@ -568,6 +597,7 @@ task build_kraken2_db {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} LOCAL"
     disk: "~{disk_size} GB" # TES
@@ -590,6 +620,10 @@ task blastx {
     Int    machine_mem_gb = 8
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     contigs_fasta: {
@@ -655,6 +689,7 @@ task blastx {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -679,6 +714,10 @@ task krona {
     Int          machine_mem_gb = 3
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   Int disk_size = 50
 
@@ -729,6 +768,7 @@ task krona {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -789,6 +829,10 @@ task filter_bam_to_taxa {
     Int            machine_mem_gb = 8
     String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   String out_basename = basename(classified_bam, ".bam") + "." + out_filename_suffix
   Int disk_size = ceil((2 * size(classified_bam, "GB") + 100) / 375.0) * 375
@@ -862,6 +906,7 @@ task filter_bam_to_taxa {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     disks: "local-disk ~{disk_size} SSD"
     disk: "~{disk_size} GB" # TES
@@ -881,6 +926,10 @@ task kaiju {
     Int    machine_mem_gb = 100
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   String   input_basename = basename(reads_unmapped_bam, ".bam")
   Int      disk_size = 375
@@ -938,6 +987,7 @@ task kaiju {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"

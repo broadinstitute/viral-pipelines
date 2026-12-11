@@ -375,6 +375,10 @@ task merge_entities_tsvs {
     String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     input_tsvs: {
       description: "Terra entity TSVs to merge. Each must have a header row, and all must describe the same Terra table (all must carry the same 'entity:<table>_id' column, or its prefix-less '<table>_id' round-trip form). Column order may differ between files, and columns present in some files and absent from others are tolerated.",
@@ -652,6 +656,7 @@ task merge_entities_tsvs {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -919,6 +924,11 @@ task find_illumina_files_in_directory {
     Boolean include_undetermined = false
     String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     illumina_dir: {
       description: "GCS bucket path to Illumina run directory (e.g., gs://bucket/path/to/run)",
@@ -1212,6 +1222,7 @@ task find_illumina_files_in_directory {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "3.75 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

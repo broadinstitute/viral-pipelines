@@ -11,6 +11,11 @@ task qiime_import_from_bam {
         Int     disk_size_gb = ceil(2*20) + 5
         String  docker     = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         reads_bam: {
             description: "Unaligned reads in BAM format, one sample per BAM file.",
@@ -61,6 +66,7 @@ task qiime_import_from_bam {
     }
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -88,6 +94,11 @@ task trim_reads {
         Int     disk_size_gb = ceil(2*size(reads_qza, "GiB")) + 5
         String  docker          = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         reads_qza: {
             description: "All unaligned reads in a single QZA (QIIME) file.",
@@ -142,6 +153,7 @@ task trim_reads {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -162,6 +174,11 @@ task join_paired_ends {
         Int     disk_size_gb = ceil(2*size(trimmed_reads_qza, "GiB")) + 50
         String  docker = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta{
         trimmed_reads_qza: {
             description:"Trimmed reads data file.",
@@ -192,6 +209,7 @@ task join_paired_ends {
     }
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -212,6 +230,11 @@ task deblur {
         Int     disk_size_gb = ceil(2*size(joined_end_reads_qza, "GiB")) + 5
         String  docker = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         joined_end_reads_qza: {
             description: "Merge paired read file.",
@@ -267,6 +290,7 @@ task deblur {
     }
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -290,6 +314,11 @@ task train_classifier {
         Int     disk_size_gb = ceil(2*size(otu_ref, "GiB")) + 5
         String  docker = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta{
         otu_ref: {
             description: "Operational taxonomic units (OTUs) sequences imported as FASTA file.",
@@ -355,6 +384,7 @@ task train_classifier {
     }
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "${memory_mb} MiB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"
@@ -374,6 +404,11 @@ task tax_analysis {
         Int     disk_size_gb = 375
         String  docker = "quay.io/broadinstitute/qiime2:latest"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta{ 
         trained_classifier: {
             description: "Trained taxonomic classifier on target amplicon sequences.",
@@ -418,6 +453,7 @@ task tax_analysis {
 }
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "10 GB"
         cpu: cpu
         disk: "~{disk_size_gb} GB"

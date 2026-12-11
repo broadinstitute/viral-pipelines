@@ -9,6 +9,10 @@ task merge_tarballs {
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 2625
 
   command <<<
@@ -32,6 +36,7 @@ task merge_tarballs {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"
@@ -100,6 +105,10 @@ task revcomp_i5 {
     Boolean revcomp=true
     String  docker = "quay.io/broadinstitute/py3-bio:0.1.22"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String new_base = basename(basename(old_sheet, '.txt'), '.tsv')
   Int disk_size = 50
   command <<<
@@ -130,6 +139,7 @@ task revcomp_i5 {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu:    1
     disks: "local-disk ~{disk_size} HDD"
@@ -182,6 +192,10 @@ task illumina_demux {
     Int     disk_size = 3000
     String  docker    = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
       flowcell_tgz: {
@@ -647,6 +661,7 @@ task illumina_demux {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 200])} GB"
     cpu: 32
     disks: "local-disk ~{disk_size} LOCAL"
@@ -824,6 +839,10 @@ task get_illumina_run_metadata {
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     runinfo_xml: {
       description: "Illumina RunInfo.xml file describing the sequencing run configuration.",
@@ -861,6 +880,7 @@ task get_illumina_run_metadata {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 4])} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} LOCAL"
@@ -1034,6 +1054,10 @@ task demux_fastqs {
     Int     disk_size = 750
     String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   # Calculate total input size for autoscaling
   Float fastq_r1_size = size(fastq_r1, "GB")
@@ -1222,6 +1246,7 @@ task demux_fastqs {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb_actual} GB"
     cpu: cpu_actual
     disks: "local-disk ~{disk_size} LOCAL"
@@ -1242,6 +1267,10 @@ task merge_demux_metrics {
     String       output_filename = "merged_demux_metrics.txt"
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     metrics_files: {
@@ -1270,6 +1299,7 @@ task merge_demux_metrics {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "4 GB"
     cpu: 2
     disks: "local-disk 50 HDD"

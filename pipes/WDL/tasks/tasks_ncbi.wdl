@@ -182,6 +182,10 @@ task sequencing_platform_from_bam {
     String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   command <<<
     set -ex -o pipefail
     samtools view -H "~{bam}" | grep '^@RG' | grep -o 'PL:[^[:space:]]*' | cut -d':' -f2 | sort | uniq > BAM_PLATFORMS
@@ -215,6 +219,7 @@ task sequencing_platform_from_bam {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "3 GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -235,6 +240,10 @@ task align_and_annot_transfer_single {
     Int          machine_mem_gb = 30
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     genome_fasta: {
@@ -274,6 +283,7 @@ task align_and_annot_transfer_single {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 8
     dx_instance_type: "mem2_ssd1_v2_x4"
@@ -289,6 +299,10 @@ task structured_comments {
 
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String out_base = basename(assembly_stats_tsv, '.txt')
   command <<<
     set -e
@@ -324,6 +338,7 @@ task structured_comments {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -341,6 +356,10 @@ task structured_comments_from_aligned_bam {
     Boolean sanitize_ids = true
     String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   # see https://www.ncbi.nlm.nih.gov/genbank/structuredcomment/
   command <<<
     set -e -o pipefail
@@ -415,6 +434,7 @@ task structured_comments_from_aligned_bam {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "2 GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -459,6 +479,11 @@ task rename_fasta_header {
 
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   command <<<
     set -e
     file_utils rename_fasta_sequences \
@@ -469,6 +494,7 @@ task rename_fasta_header {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -628,6 +654,10 @@ task sra_meta_prep {
     String      out_name = "sra_metadata.tsv"
     String      docker="quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   Int disk_size = 100
   parameter_meta {
     cleaned_bam_filepaths: {
@@ -737,6 +767,7 @@ task sra_meta_prep {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -1101,6 +1132,10 @@ task generate_author_sbt_file {
     String  docker = "quay.io/broadinstitute/py3-bio:0.1.22"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     author_list: {
       description: "A string containing a space-delimited list with of author surnames separated by first name and (optional) middle initial. Ex. 'Lastname,Firstname, Last-hypenated,First,M., Last,F.'"
@@ -1225,6 +1260,7 @@ task generate_author_sbt_file {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1251,6 +1287,10 @@ task table2asn {
     Int          machine_mem_gb = 8
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"  # this could be a simpler docker image, we don't use anything beyond table2asn itself
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   Int disk_size = 50
 
   parameter_meta {
@@ -1317,6 +1357,7 @@ task table2asn {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1342,6 +1383,11 @@ task package_special_genbank_ftp_submission {
 
     String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   command <<<
     set -e
 
@@ -1389,6 +1435,7 @@ task package_special_genbank_ftp_submission {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"

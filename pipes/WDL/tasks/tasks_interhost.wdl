@@ -24,6 +24,11 @@ task subsample_by_cases {
         String  docker = "quay.io/broadinstitute/subsampler"
         Int     machine_mem_gb  = 30
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     command <<<
         set -e -o pipefail
         mkdir -p data outputs
@@ -128,6 +133,7 @@ task subsample_by_cases {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    2
         disks:  "local-disk 200 HDD"
@@ -163,6 +169,10 @@ task multi_align_mafft_ref {
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   String         fasta_basename = basename(reference_fasta, '.fasta')
   Int disk_size = 200
 
@@ -189,6 +199,7 @@ task multi_align_mafft_ref {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 60])} GB"
     cpu: 8
     disks: "local-disk ~{disk_size} HDD"
@@ -208,6 +219,10 @@ task multi_align_mafft {
     Int?         machine_mem_gb
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   Int disk_size = 200
 
@@ -234,6 +249,7 @@ task multi_align_mafft {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 30])} GB"
     cpu: 8
     disks: "local-disk ~{disk_size} HDD"
@@ -257,6 +273,10 @@ task beast {
 
     String  docker = "quay.io/broadinstitute/beast-beagle-cuda:1.10.5pre"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   meta {
     description: "Execute GPU-accelerated BEAST. For tips on performance, see https://beast.community/performance#gpu"
@@ -325,6 +345,7 @@ task beast {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "7 GB"
     cpu:    4
     disks: "local-disk ~{disk_size} HDD"
@@ -350,6 +371,10 @@ task index_ref {
     String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 100
 
   command <<<
@@ -365,6 +390,7 @@ task index_ref {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     cpu: 2
     memory: "~{select_first([machine_mem_gb, 4])} GB"
     disks: "local-disk ~{disk_size} HDD"
@@ -383,6 +409,10 @@ task trimal_clean_msa {
     String input_basename = basename(basename(in_aligned_fasta, ".fasta"), ".fa")
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 100
 
   command <<<
@@ -394,6 +424,7 @@ task trimal_clean_msa {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     cpu: 4
     disks: "local-disk ~{disk_size} HDD"
@@ -411,6 +442,10 @@ task merge_vcfs_bcftools {
 
     String output_prefix = "merged"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     in_vcfs_gz: {
@@ -452,6 +487,7 @@ task merge_vcfs_bcftools {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 3])} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -468,6 +504,10 @@ task merge_vcfs_gatk {
 
     String      output_prefix = "merged"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     in_vcfs_gz: {
@@ -513,6 +553,7 @@ task merge_vcfs_gatk {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 3])} GB"
     cpu: 2
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -535,6 +576,10 @@ task reconstructr {
     Int          disk_size = 375
     String       docker = "ghcr.io/broadinstitute/reconstructr:main"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   command <<<
     set -e -o pipefail
@@ -579,6 +624,7 @@ task reconstructr {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: cpus
     disks: "local-disk ~{disk_size} HDD"

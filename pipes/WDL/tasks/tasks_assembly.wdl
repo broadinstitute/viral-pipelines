@@ -18,6 +18,11 @@ task assemble {
       Int?     cpu
       String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-assemble"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta{
       reads_unmapped_bam: {
         description: "Unaligned reads in BAM format.",
@@ -102,6 +107,7 @@ task assemble {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{select_first([machine_mem_gb, 32])} GB"
         cpu:    select_first([cpu, 8])
         disks: "local-disk ~{disk_size} SSD"
@@ -129,6 +135,10 @@ task select_references {
     Int           cpu = 2
     Int           disk_size = 100
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   String contigs_basename = basename(basename(contigs_fasta, '.fasta'), '.assembly1-spades')
 
   command <<<
@@ -191,6 +201,7 @@ task select_references {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu:    cpu
     disks: "local-disk ~{disk_size} SSD"
@@ -228,6 +239,10 @@ task scaffold {
       # do this in multiple steps in case the input doesn't actually have "assembly1-x" in the name
       String       sample_name = basename(basename(contigs_fasta, ".fasta"), ".assembly1-spades")
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     # Determine whether to run Gap2Seq based on reads_bam size
     # Gap2Seq can take 100+ min for large BAMs (>1GB), providing diminishing returns
@@ -454,6 +469,7 @@ task scaffold {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{select_first([machine_mem_gb, scaled_mem_gb])} GB"
         cpu: 4
         disks: "local-disk ~{disk_size} SSD"
@@ -480,6 +496,10 @@ task skani_triangle {
     Int     cpu = 4
     Int     disk_size = 100
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     sequences_fasta: {
@@ -538,6 +558,7 @@ task skani_triangle {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu:    cpu
     disks: "local-disk ~{disk_size} SSD"
@@ -644,6 +665,11 @@ task ivar_trim_stats {
 
       String docker = "quay.io/broadinstitute/py3-bio:0.1.22"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
       ivar_trim_stats_tsv: {
         description: "Number of trimmed sequences based on a quality threshold set above.",
@@ -692,6 +718,7 @@ task ivar_trim_stats {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "1 GB"
         cpu: 1
         disks: "local-disk ~{disk_size} HDD"
@@ -723,6 +750,10 @@ task align_reads {
 
     String   sample_name = basename(basename(basename(reads_unmapped_bam, ".bam"), ".taxfilt"), ".clean")
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   # Note: GCP local SSDs must be allocated in pairs (2, 4, 8, 16, 24 × 375GB), so we round to 750GB multiples.
   # 7x input BAM to account for bbnorm preprocessing temp file
@@ -850,6 +881,7 @@ task align_reads {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb_actual} GB"
     cpu: cpu_actual
     disks: "local-disk ~{disk_size} LOCAL"
@@ -878,6 +910,10 @@ task refine_assembly_with_aligned_reads {
       Int      machine_mem_gb = 8
       String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-assemble"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     Int disk_size = 375
 
@@ -997,6 +1033,7 @@ task refine_assembly_with_aligned_reads {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu: 8
         disks: "local-disk ~{disk_size} SSD"
@@ -1020,6 +1057,11 @@ task run_discordance {
       Int    machine_mem_gb = 4
       String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
       reads_aligned_bam: {
         description: "Unaligned reads in BAM Format",
@@ -1118,6 +1160,7 @@ task run_discordance {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu: 2
         disks: "local-disk ~{disk_size} HDD"
@@ -1268,6 +1311,10 @@ task wgsim {
         String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-assemble"
     }
 
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         coverage_string: {
             description: "Either a simple coverage value (e.g., '10X') or a space-separated string of colon-separated pairs where each pair consists of a GenBank accession and a coverage value (e.g., 'KJ660346.2:12.5x NC_004296.1:0.9X'). Ignored if coverage_bed is provided.",
@@ -1340,6 +1387,7 @@ task wgsim {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu: 2
         disks: "local-disk ~{disk_size} HDD"

@@ -55,6 +55,10 @@ task unpack_archive_to_bucket_path {
         String docker         = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
     }
 
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         # data I/O inputs
         input_archive_files: {
@@ -206,6 +210,7 @@ task unpack_archive_to_bucket_path {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    16
         disks: "local-disk ~{disk_size} LOCAL"
@@ -908,6 +913,10 @@ task tsv_drop_cols {
         String        out_filename = basename(in_tsv, '.tsv') + ".drop.tsv"
         String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     Int disk_size = 50
     command <<<
         set -e
@@ -923,6 +932,7 @@ task tsv_drop_cols {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} HDD"
@@ -942,6 +952,10 @@ task tsv_stack {
     String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 50
 
   command <<<
@@ -959,6 +973,7 @@ task tsv_stack {
     memory: "1 GB"
     cpu: 1
     docker: docker
+    noAddress: no_address
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1215,6 +1230,11 @@ task filter_sequences_by_length {
         String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
         Int    disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         sequences_fasta: {
           description: "Set of sequences in fasta format",
@@ -1251,6 +1271,7 @@ task filter_sequences_by_length {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "1 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
