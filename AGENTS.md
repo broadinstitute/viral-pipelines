@@ -107,6 +107,34 @@ annotated with `#skip-global-version-pin` (see `tasks_metagenomics.wdl`, `tasks_
 - Use `miniwdl check` for WDL syntax validation
 - Run validation after any WDL edits before committing
 
+### Passing String Inputs to Commands
+A `~{x}` placeholder pastes `x` into the command script before bash (or a Python heredoc) runs, so a
+`String` input is parsed as code. Quoting the placeholder does not help: `"~{x}"` still runs `$(...)`,
+and a quote in the value breaks out of `'~{x}'` or a Python string literal. Many String inputs come from
+data tables, sample sheets, BAM headers or NCBI records, so treat them as untrusted. Render only an
+engine-generated file path into the script and read the value from it:
+
+```bash
+SAMPLE_NAME="$(< "~{write_lines([sample_name])}")"                 # then use "$SAMPLE_NAME"
+OPT="$(< "~{write_lines(select_all([optional_string]))}")"          # empty if not given
+mapfile -t IDS < "~{write_lines(id_array)}"                         # then "${IDS[@]}"
+# a free-form option string: split like a shell would, but never evaluated
+xargs -r printf '%s\n' < "~{write_lines(select_all([extra_opts]))}" > extra_opts.argv
+mapfile -t EXTRA_OPTS < extra_opts.argv                             # then "${EXTRA_OPTS[@]}"
+```
+
+To test whether an optional input was given, use WDL's `defined()` (`if ~{defined(x)}; then`), not a
+file test: Cromwell writes `write_lines([])` as a single newline while miniwdl writes an empty file.
+
+In Python heredocs, use a quoted delimiter (`<<'CODE'`) and load values with
+`json.load(open("~{write_json(x)}"))`. Cromwell cannot parse a map, object or struct literal *inside*
+a command placeholder (it reads the literal's `}` as the end of the placeholder), so declare it in the
+task body (`Map[String,String] cfg = {...}`) and write `~{write_json(cfg)}`.
+
+`github_actions_ci/check-wdl-string-interpolation.py` flags new String placeholders in task commands
+(CI job `lint_wdl_string_interpolation`). Its allowlist holds existing findings and may only shrink:
+when you fix one, delete its line.
+
 ### Testing Requirements
 - Use `miniwdl run` for integration testing workflows
 - Use `miniwdl run --task` to test individual tasks in isolation when debugging

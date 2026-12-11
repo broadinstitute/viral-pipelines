@@ -15,6 +15,13 @@ script and carry the value inside that file:
     option string:  xargs -r printf '%s\\n' < "~{write_lines([opts])}" > opts.argv
                     mapfile -t OPTS < opts.argv   ...   tool "${OPTS[@]}"
 
+Test whether an optional input was given with ~{defined(x)}, not [ -s FILE ]:
+Cromwell writes write_lines([]) as a lone newline, miniwdl as an empty file.
+Cromwell cannot parse a map, object or struct literal inside a command
+placeholder, so declare those in the task body and pass the variable to
+write_json(). Python heredocs should use a quoted delimiter (<<'CODE') so
+bash does not expand $(...) in them either.
+
 This check walks every task with miniwdl's parser and reports each command
 placeholder whose rendered text comes from a String, Array[String] or Map
 value, in any quoting context. Exempt: references that only reach the output
