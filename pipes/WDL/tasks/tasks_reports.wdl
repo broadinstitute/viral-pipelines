@@ -646,11 +646,11 @@ task MultiQC {
       # title and comment pass through files, never spliced into this script, so they can't be parsed as code
       MULTIQC_TEXT_ARGS=()
       TITLE_FILE="~{write_lines(select_all([title]))}"
-      if [ -s "$TITLE_FILE" ]; then
+      if ~{defined(title)}; then
         MULTIQC_TEXT_ARGS+=(--title "$(< "$TITLE_FILE")")
       fi
       COMMENT_FILE="~{write_lines(select_all([comment]))}"
-      if [ -s "$COMMENT_FILE" ]; then
+      if ~{defined(comment)}; then
         MULTIQC_TEXT_ARGS+=(--comment "$(< "$COMMENT_FILE")")
       fi
 
@@ -849,11 +849,11 @@ task multiqc_from_bams {
     # title and comment pass through files, never spliced into this script, so they can't be parsed as code
     MULTIQC_TEXT_ARGS=()
     TITLE_FILE="~{write_lines(select_all([title]))}"
-    if [ -s "$TITLE_FILE" ]; then
+    if ~{defined(title)}; then
       MULTIQC_TEXT_ARGS+=(--title "$(< "$TITLE_FILE")")
     fi
     COMMENT_FILE="~{write_lines(select_all([comment]))}"
-    if [ -s "$COMMENT_FILE" ]; then
+    if ~{defined(comment)}; then
       MULTIQC_TEXT_ARGS+=(--comment "$(< "$COMMENT_FILE")")
     fi
 

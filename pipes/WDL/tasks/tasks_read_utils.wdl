@@ -521,16 +521,17 @@ task FastqToUBAM {
       fi
 
       PICARD_ARGS=()
-      # optional_arg KEY FILE: pass KEY=<contents of FILE> to picard if the optional input was given
+      # optional_arg KEY DEFINED FILE: pass KEY=<contents of FILE> if DEFINED is true (from WDL
+      # defined(); a file test cannot tell, since Cromwell writes write_lines([]) as a lone newline)
       optional_arg () {
-        if [ -s "$2" ]; then
-          PICARD_ARGS+=("$1=$(< "$2")")
+        if [ "$2" = true ]; then
+          PICARD_ARGS+=("$1=$(< "$3")")
         fi
       }
-      optional_arg READ_GROUP_NAME   "~{write_lines(select_all([readgroup_name]))}"
-      optional_arg PLATFORM_UNIT     "~{write_lines(select_all([platform_unit]))}"
-      optional_arg RUN_DATE          "~{write_lines(select_all([run_date]))}"
-      optional_arg SEQUENCING_CENTER "~{write_lines(select_all([sequencing_center]))}"
+      optional_arg READ_GROUP_NAME   ~{defined(readgroup_name)} "~{write_lines(select_all([readgroup_name]))}"
+      optional_arg PLATFORM_UNIT     ~{defined(platform_unit)} "~{write_lines(select_all([platform_unit]))}"
+      optional_arg RUN_DATE          ~{defined(run_date)} "~{write_lines(select_all([run_date]))}"
+      optional_arg SEQUENCING_CENTER ~{defined(sequencing_center)} "~{write_lines(select_all([sequencing_center]))}"
 
       # split additional_picard_options into arguments the way a shell would (honoring quotes
       # and backslashes) but without evaluating it

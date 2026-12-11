@@ -1343,7 +1343,7 @@ task draft_augur_tree {
         # parsed as code; augur splits it into arguments for the tree builder itself
         TREE_BUILDER_ARGS_FILE="~{write_lines(select_all([tree_builder_args]))}"
         TREE_BUILDER_ARGS=()
-        if [ -s "$TREE_BUILDER_ARGS_FILE" ]; then
+        if ~{defined(tree_builder_args)}; then
           TREE_BUILDER_ARGS=(--tree-builder-args="$(< "$TREE_BUILDER_ARGS_FILE")")
         fi
 

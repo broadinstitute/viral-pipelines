@@ -73,7 +73,7 @@ task assemble {
         # spades_options passes through a file, never spliced into this script, so it can't be parsed as code
         SPADES_OPTIONS_FILE="~{write_lines(select_all([spades_options]))}"
         SPADES_ARGS=()
-        if [ -s "$SPADES_OPTIONS_FILE" ]; then
+        if ~{defined(spades_options)}; then
           SPADES_ARGS=(--spadesOpts="$(< "$SPADES_OPTIONS_FILE")")
         fi
 
@@ -798,7 +798,7 @@ task align_reads {
       # aligner_options passes through a file, never spliced into this script, so it can't be parsed as code
       ALIGNER_OPTIONS_FILE="~{write_lines(select_all([aligner_options]))}"
       ALIGNER_ARGS=()
-      if [ -s "$ALIGNER_OPTIONS_FILE" ]; then
+      if ~{defined(aligner_options)}; then
         ALIGNER_ARGS=(--aligner_options "$(< "$ALIGNER_OPTIONS_FILE")")
       fi
 

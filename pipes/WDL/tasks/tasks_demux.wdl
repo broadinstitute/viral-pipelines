@@ -362,16 +362,17 @@ task illumina_demux {
 
     # run metadata strings pass through files, never spliced into this script, so they can't be parsed as code
     DEMUX_META_ARGS=()
-    # optional_arg FLAG FILE: pass FLAG=<contents of FILE> if the optional input was given
+    # optional_arg FLAG DEFINED FILE: pass FLAG=<contents of FILE> if DEFINED is true (from WDL
+    # defined(); a file test cannot tell, since Cromwell writes write_lines([]) as a lone newline)
     optional_arg () {
-      if [ -s "$2" ]; then
-        DEMUX_META_ARGS+=("$1=$(< "$2")")
+      if [ "$2" = true ]; then
+        DEMUX_META_ARGS+=("$1=$(< "$3")")
       fi
     }
-    optional_arg --sequencing_center "~{write_lines(select_all([sequencingCenter]))}"
-    optional_arg --flowcell          "~{write_lines(select_all([flowcell]))}"
-    optional_arg --read_structure    "~{write_lines(select_all([readStructure]))}"
-    optional_arg --run_start_date    "~{write_lines(select_all([runStartDate]))}"
+    optional_arg --sequencing_center ~{defined(sequencingCenter)} "~{write_lines(select_all([sequencingCenter]))}"
+    optional_arg --flowcell          ~{defined(flowcell)} "~{write_lines(select_all([flowcell]))}"
+    optional_arg --read_structure    ~{defined(readStructure)} "~{write_lines(select_all([readStructure]))}"
+    optional_arg --run_start_date    ~{defined(runStartDate)} "~{write_lines(select_all([runStartDate]))}"
 
     # note that we are intentionally setting --threads to about 2x the core
     # count. seems to still provide speed benefit (over 1x) when doing so.

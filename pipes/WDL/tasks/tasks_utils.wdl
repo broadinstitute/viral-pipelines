@@ -113,7 +113,7 @@ task unpack_archive_to_bucket_path {
 
         # String inputs pass through files, never spliced into this script, so they can't be parsed as code
         GCLOUD_ACCESS_TOKEN_FILE="~{write_lines(select_all([gcloud_access_token]))}"
-        if [ -s "$GCLOUD_ACCESS_TOKEN_FILE" ]; then
+        if ~{defined(gcloud_access_token)}; then
             # set access token env var expected by gcloud,
             # if provided by the user
             CLOUDSDK_AUTH_ACCESS_TOKEN="$(< "$GCLOUD_ACCESS_TOKEN_FILE")"
@@ -154,7 +154,7 @@ task unpack_archive_to_bucket_path {
         # destination within the bucket
         OUT_DIR_NAME_FILE="~{write_lines(select_all([out_dir_name]))}"
         DESTINATION="${bucket_path_prefix}"
-        if [ -s "$OUT_DIR_NAME_FILE" ]; then
+        if ~{defined(out_dir_name)}; then
             DESTINATION="${bucket_path_prefix}/$(< "$OUT_DIR_NAME_FILE")"
         fi
 
@@ -470,7 +470,7 @@ task download_from_url {
         REQUEST_METHOD="$(< "~{write_lines([request_method])}")"
         OUTPUT_FILENAME_FILE="~{write_lines(select_all([output_filename]))}"
         WGET_ARGS=(--method "$REQUEST_METHOD")
-        if [ -s "$OUTPUT_FILENAME_FILE" ]; then
+        if ~{defined(output_filename)}; then
             WGET_ARGS+=(--output-document "$(< "$OUTPUT_FILENAME_FILE")")
         fi
         # split additional_wget_opts into arguments the way a shell would (honoring quotes and

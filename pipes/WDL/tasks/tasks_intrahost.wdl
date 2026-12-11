@@ -182,13 +182,15 @@ task lofreq {
     samtools sort -o sorted.bam indelqual.bam
     samtools index sorted.bam
 
-    # parallelized variant calling
+    # parallelized variant calling; call-parallel passes the output path to a shell itself, so give
+    # it a fixed name and rename afterwards
     lofreq call-parallel \
       --pp-threads ~{cpu} \
       ~{true='--call-indels' false="" call_indels} \
       -f reference.fasta \
-      -o "${OUT_BASENAME}.vcf" \
+      -o lofreq_calls.vcf \
       sorted.bam
+    mv lofreq_calls.vcf "${OUT_BASENAME}.vcf"
   >>>
 
   output {

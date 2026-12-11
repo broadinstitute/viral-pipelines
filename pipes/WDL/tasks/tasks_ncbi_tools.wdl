@@ -23,7 +23,7 @@ task Fetch_SRA_to_BAM {
         SAMPLE_NAME_OVERRIDE="$(< "~{write_lines(select_all([sample_name]))}")"
         EMAIL_ADDRESS="$(< "~{write_lines(select_all([email_address]))}")"
         NCBI_API_KEY_FILE="~{write_lines(select_all([ncbi_api_key]))}"
-        if [ -s "$NCBI_API_KEY_FILE" ]; then
+        if ~{defined(ncbi_api_key)}; then
             NCBI_API_KEY="$(< "$NCBI_API_KEY_FILE")"
             export NCBI_API_KEY
         fi
