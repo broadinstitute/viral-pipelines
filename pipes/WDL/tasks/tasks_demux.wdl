@@ -879,6 +879,10 @@ task validate_samplesheet {
     String docker = "python:slim"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     samplesheet: {
       description: "Tab-delimited samplesheet. viral-pipelines requires a non-empty 'sample', 'library_id_per_sample', and 'barcode_1' on every row; this is deliberately stricter than viral-ngs, which requires only 'sample' and 'barcode_1'. 'barcode_2' (dual index) is optional but all-or-nothing across rows, and is reported as has_barcode2. 'barcode_3' (inner/inline index) is optional and may be set on some rows but not others; it is reported as has_barcode3. The four SRA columns (library_strategy, library_source, library_selection, design_description) are optional and reported as has_sra_metadata.",
@@ -991,7 +995,7 @@ task validate_samplesheet {
 
   runtime {
     docker: docker
-    noAddress: true
+    noAddress: no_address
     memory: "1 GB"
     cpu: 1
   }

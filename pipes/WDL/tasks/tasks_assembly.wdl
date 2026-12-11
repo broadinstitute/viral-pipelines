@@ -566,6 +566,11 @@ task ivar_trim {
       String  bam_basename=basename(aligned_bam, ".bam")
       Int disk_size = 375
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
       aligned_bam:{
         description: "aligned reads in BAM format",
@@ -621,7 +626,7 @@ task ivar_trim {
 
     runtime {
         docker: docker
-        noAddress: true
+        noAddress: no_address
         memory: "~{select_first([machine_mem_gb, 7])} GB"
         cpu: 4
         disks: "local-disk ~{disk_size} HDD"

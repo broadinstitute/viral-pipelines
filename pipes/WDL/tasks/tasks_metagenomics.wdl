@@ -746,6 +746,10 @@ task krona_merge {
     String      docker = "biocontainers/krona:v2.7.1_cv1"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 50
 
   command <<<
@@ -761,7 +765,7 @@ task krona_merge {
 
   runtime {
     docker: docker
-    noAddress: true
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
