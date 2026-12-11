@@ -143,7 +143,7 @@ task lofreq {
     Int       cpu = 4
 
     String    out_basename = basename(aligned_bam, '.bam')
-    String    docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String    docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -225,7 +225,7 @@ task isnvs_per_sample {
     Boolean removeDoublyMappedReads = true
 
     Int?    machine_mem_gb
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-phylo"
 
     String  sample_name = basename(basename(basename(mapped_bam, ".bam"), ".all"), ".mapped")
   }
@@ -272,7 +272,7 @@ task isnvs_vcf {
     Boolean        naiveFilter = false
 
     Int?           machine_mem_gb
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String         docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
 
   parameter_meta {
@@ -345,7 +345,7 @@ task annotate_vcf_snpeff {
     String?        emailAddress
 
     Int?           machine_mem_gb
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String         docker = "broadinstitute/viral-ngs:3.0.31-phylo"
 
     String         output_basename = basename(basename(in_vcf, ".gz"), ".vcf")
   }

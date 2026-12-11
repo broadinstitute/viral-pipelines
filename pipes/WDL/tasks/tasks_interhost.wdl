@@ -166,7 +166,7 @@ task multi_align_mafft_ref {
     Float?       mafft_gapOpeningPenalty
 
     Int?         machine_mem_gb
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -217,7 +217,7 @@ task multi_align_mafft {
     Float?       mafft_gapOpeningPenalty
 
     Int?         machine_mem_gb
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -368,7 +368,7 @@ task index_ref {
     File   referenceGenome
 
     Int?   machine_mem_gb
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -500,7 +500,7 @@ task merge_vcfs_gatk {
     File        ref_fasta
 
     Int?        machine_mem_gb
-    String      docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String      docker = "broadinstitute/viral-ngs:3.0.31-phylo"
 
     String      output_prefix = "merged"
   }

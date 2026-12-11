@@ -84,7 +84,7 @@ task group_bams_by_sample {
 task get_bam_samplename {
   input {
     File    bam
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -115,7 +115,7 @@ task get_sample_meta {
   input {
     Array[File] samplesheets_extended
 
-    String      docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String      docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -180,7 +180,7 @@ task merge_and_reheader_bams {
       File?        reheader_table
       String       out_basename = basename(in_bams[0], ".bam")
 
-      String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+      String       docker = "broadinstitute/viral-ngs:3.0.31-core"
       Int          disk_size = 750
       Int          machine_mem_gb = 8
     }
@@ -256,7 +256,7 @@ task rmdup_ubam {
 
     Int     max_reads = 100000000
     Int?    machine_mem_gb
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -347,7 +347,7 @@ task bbnorm_bam {
 
     Int?    machine_mem_gb
     Int?    cpu
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -453,7 +453,7 @@ task downsample_bams {
     Boolean      deduplicateAfter = false
 
     Int?         machine_mem_gb
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -525,7 +525,7 @@ task FastqToUBAM {
     Int     cpus = 2
     Int     mem_gb = 4
     Int     disk_size = 750
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -584,7 +584,7 @@ task read_depths {
     File      aligned_bam
 
     String    out_basename = basename(aligned_bam, '.bam')
-    String    docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String    docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

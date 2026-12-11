@@ -5,7 +5,7 @@ task taxid_to_nextclade_dataset_name {
         Int     taxid
         File    taxdump_tgz
         File    nextclade_by_taxid_tsv # "gs://pathogen-public-dbs/viral-references/typing/nextclade-by-taxid.tsv"
-        String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+        String  docker = "broadinstitute/viral-ngs:3.0.31-classify"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -335,7 +335,7 @@ task derived_cols {
         String?       lab_highlight_loc
         Array[File]   table_map = []
 
-        String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String        docker = "broadinstitute/viral-ngs:3.0.31-core"
         Int           disk_size = 50
     }
 
@@ -918,7 +918,7 @@ task filter_sequences_to_list {
 
         String       out_fname = sub(sub(basename(sequences, ".zst"), ".vcf", ".filtered.vcf"), ".fasta$", ".filtered.fasta")
         # Prior docker image: "nextstrain/base:build-20240318T173028Z"
-        String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String       docker = "broadinstitute/viral-ngs:3.0.31-core"
         Int          disk_size = 750
     }
 
@@ -1024,7 +1024,7 @@ task mafft_one_chr {
         Boolean  large = false
         Boolean  memsavetree = false
 
-        String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+        String   docker = "broadinstitute/viral-ngs:3.0.31-phylo"
         Int      mem_size = 500
         Int      cpus = 64
         Int      disk_size = 750
@@ -1118,7 +1118,7 @@ task mafft_one_chr_chunked {
         Int      batch_chunk_size = 2000
         Int      threads_per_job = 2
 
-        String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+        String   docker = "broadinstitute/viral-ngs:3.0.31-phylo"
         Int      mem_size = 32
         Int      cpus = 64
         Int      disk_size = 750

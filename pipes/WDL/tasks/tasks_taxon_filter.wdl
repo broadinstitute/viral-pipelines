@@ -15,7 +15,7 @@ task deplete_taxa {
 
     Int?         cpu
     Int?         machine_mem_gb
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -147,7 +147,7 @@ task filter_to_taxon {
     String   neg_control_prefixes_space_separated = "neg water NTC"
 
     Int      machine_mem_gb = 15
-    String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String   docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -206,7 +206,7 @@ task build_lastal_db {
     File   sequences_fasta
 
     Int    machine_mem_gb = 7
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

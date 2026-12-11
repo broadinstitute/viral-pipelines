@@ -226,7 +226,7 @@ task kraken2 {
     Int?   min_base_qual
 
     Int    machine_mem_gb = 90
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -363,7 +363,7 @@ task report_primary_kraken_taxa {
     File          kraken_summary_report
     String        focal_taxon = "Viruses"
 
-    String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String        docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -417,7 +417,7 @@ task filter_refs_to_found_taxa {
     File          taxdump_tgz
     Int           min_read_count = 100
 
-    String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String        docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -472,7 +472,7 @@ task build_kraken2_db {
     Int?          zstd_compression_level
 
     Int           machine_mem_gb = 100
-    String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String        docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -618,7 +618,7 @@ task blastx {
     File   krona_taxonomy_db_tgz
 
     Int    machine_mem_gb = 8
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -712,7 +712,7 @@ task krona {
     Int?         magnitude_column
 
     Int          machine_mem_gb = 3
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -827,7 +827,7 @@ task filter_bam_to_taxa {
     String         out_filename_suffix = "filtered"
 
     Int            machine_mem_gb = 8
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String         docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -924,7 +924,7 @@ task kaiju {
     File   krona_taxonomy_db_tgz  # taxonomy/taxonomy.tab
 
     Int    machine_mem_gb = 100
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

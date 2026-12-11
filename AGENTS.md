@@ -228,7 +228,7 @@ GitHub Actions (`.github/workflows/build.yml`) runs on all PRs and pushes:
 
 ## Docker Images
 
-All compute tasks run in Docker containers. The primary runtime images are multiflavored builds of `viral-ngs` accessed from `ghcr.io/broadinstitute/viral-ngs:{version}-{flavor}` (also mirrored to `quay.io`). Dockerfiles and build definitions live in `github.com/broadinstitute/viral-ngs`. Other images (ncbi-tools, py3-bio, etc.) are accessed from `quay.io/broadinstitute/{image-name}`.
+All compute tasks run in Docker containers. The primary runtime images are multiflavored builds of `viral-ngs` referenced in WDL by their Docker Hub name, `broadinstitute/viral-ngs:{version}-{flavor}` (no registry prefix, so Terra pulls them through `mirror.gcr.io` and `noAddress` applies); they are also published to `ghcr.io` and `quay.io`. Dockerfiles and build definitions live in `github.com/broadinstitute/viral-ngs`. Other images (ncbi-tools, py3-bio, etc.) are accessed from `quay.io/broadinstitute/{image-name}`.
 
 Flavored images include:
 - `viral-ngs:{version}-core` - Core bioinformatics tools
