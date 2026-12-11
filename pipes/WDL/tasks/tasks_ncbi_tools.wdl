@@ -278,9 +278,10 @@ task fetch_biosamples {
         # drop blank entries: Cromwell writes write_lines([]) as a lone newline, and a blank id is never valid
         mapfile -t BIOSAMPLE_IDS < <(grep -v '^[[:space:]]*$' "~{write_lines(biosample_ids)}" || true)
         EMAIL_ADDRESS="$(< "~{write_lines([email_address])}")"
+        OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
         /opt/docker/scripts/biosample-fetch_attributes.py \
             --email "$EMAIL_ADDRESS" \
-            "${BIOSAMPLE_IDS[@]}" "~{out_basename}"
+            "${BIOSAMPLE_IDS[@]}" "$OUT_BASENAME"
     >>>
     output {
         File    biosample_attributes_tsv  = "~{out_basename}.tsv"

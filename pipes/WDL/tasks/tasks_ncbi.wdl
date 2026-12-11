@@ -864,14 +864,25 @@ task biosample_to_genbank {
   }
   command <<<
     set -e
-    python3<<CODE
+    python3<<'CODE'
     import csv
     import json
     import re
     import os.path
 
+    def wdl_str(path):
+        # String inputs pass through files, never spliced into this script, so they can't be parsed as code
+        with open(path, 'rt') as inf:
+            return inf.read().rstrip('\n')
+    BIOSAMPLE_COL_FOR_FASTA_HEADERS = wdl_str("~{write_lines([biosample_col_for_fasta_headers])}")
+    FILTER_TO_ACCESSION = wdl_str("~{write_lines(select_all([filter_to_accession]))}")
+    ORGANISM_NAME_OVERRIDE = wdl_str("~{write_lines(select_all([organism_name_override]))}")
+    SEQUENCE_ID_OVERRIDE = wdl_str("~{write_lines(select_all([sequence_id_override]))}")
+    ISOLATE_PREFIX_OVERRIDE = wdl_str("~{write_lines(select_all([isolate_prefix_override]))}")
+    OUT_BASENAME = wdl_str("~{write_lines([out_basename])}")
+
     header_key_map = {
-        'Sequence_ID':'~{biosample_col_for_fasta_headers}',
+        'Sequence_ID':BIOSAMPLE_COL_FOR_FASTA_HEADERS,
         'BioProject':'bioproject_accession',
         'BioSample':'accession',
     }
@@ -887,7 +898,7 @@ task biosample_to_genbank {
         with open("~{filter_to_ids}", 'rt') as inf:
             samples_to_filter_to = set(line.strip() for line in inf)
             print("filtering to samples: {}".format(samples_to_filter_to))
-    only_accession = "~{default='' filter_to_accession}" if "~{default='' filter_to_accession}" else None
+    only_accession = FILTER_TO_ACCESSION or None
     if only_accession:
         print("filtering to biosample: {}".format(only_accession))
 
@@ -913,9 +924,9 @@ task biosample_to_genbank {
     # override organism_name if provided (this allows us to submit Genbank assemblies for
     # specific species even though the metagenomic BioSample may have been registered with a different
     # species or none at all)
-    if "~{default='' organism_name_override}":
+    if ORGANISM_NAME_OVERRIDE:
         for row in biosample_attributes:
-            row['organism'] = "~{default='' organism_name_override}"
+            row['organism'] = ORGANISM_NAME_OVERRIDE
 
     # handle special submission types: flu, sc2, noro, dengue
     special_bugs = ('Influenza A virus', 'Influenza B virus', 'Influenza C virus',
@@ -983,10 +994,10 @@ task biosample_to_genbank {
             row[k] = v
 
     # write output source modifier table
-    with open("~{out_basename}.src", 'wt') as outf_smt:
+    with open(OUT_BASENAME + ".src", 'wt') as outf_smt:
       outf_smt.write('\t'.join(out_headers)+'\n')
 
-      with open("~{out_basename}.sample_ids.txt", 'wt') as outf_ids:
+      with open(OUT_BASENAME + ".sample_ids.txt", 'wt') as outf_ids:
           for row in biosample_attributes:
             # populate output row as a dict
             outrow = dict((h, row.get(header_key_map.get(h,h), '')) for h in out_headers)
@@ -1030,8 +1041,8 @@ task biosample_to_genbank {
               name_prefix = outrow['organism'].split('(')[0].split('/')[0].strip()
               if name_prefix.lower().endswith('refseq'):
                 name_prefix = name_prefix[:-6].strip()
-              if "~{default='' isolate_prefix_override}".strip():
-                name_prefix = "~{default='' isolate_prefix_override}".strip()
+              if ISOLATE_PREFIX_OVERRIDE.strip():
+                name_prefix = ISOLATE_PREFIX_OVERRIDE.strip()
               outrow['isolate'] = '/'.join([name_prefix, host, country, state_inst_labid, year])
               print("new isolate name: {}".format(outrow['isolate']))
 
@@ -1048,8 +1059,8 @@ task biosample_to_genbank {
             outrow['note'] = row.get('purpose_of_sequencing', row.get('purpose_of_sampling', ''))
 
             # overwrite sequence ID if requested
-            if "~{default='' sequence_id_override}":
-                outrow['Sequence_ID'] = "~{default='' sequence_id_override}"
+            if SEQUENCE_ID_OVERRIDE:
+                outrow['Sequence_ID'] = SEQUENCE_ID_OVERRIDE
 
             # sanitize sequence IDs to match fasta headers
             if "~{sanitize_seq_ids}".lower() == 'true':
@@ -1581,6 +1592,9 @@ task vadr {
   }
   command <<<
     set -e
+    # out_basename passes through a file, never spliced into this script, so it can't be parsed as code
+    OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
+
     # unpack custom VADR models or use default
     if [ -n "~{vadr_model_tar}" ]; then
       mkdir -p vadr-untar
@@ -1611,35 +1625,47 @@ task vadr {
       "~{genome_fasta}" \
       ~{'--minlen ' + minlen} \
       ~{'--maxlen ' + maxlen} \
-      > "~{out_basename}.fasta"
+      > vadr_input.fasta
 
-    # split vadr_opts into arguments the way a shell would (honoring quotes and backslashes)
+    # split vadr_opts into arguments with xargs quoting rules,
     # but without evaluating it: it passes through a file, never spliced into this script
-    xargs -r printf '%s\n' < "~{write_lines([select_first([vadr_opts, ''])])}" > vadr_opts.argv
+    xargs -r printf '%s\n' < "~{write_lines([select_first([vadr_opts, ''])])}" > vadr_opts.argv || exit 1
     mapfile -t VADR_OPTS < vadr_opts.argv
 
-    # run VADR
+    # run VADR. v-annotate.pl passes its file and directory names through a shell internally,
+    # so run it on fixed names and rename its outputs to out_basename afterwards
     v-annotate.pl \
       "${VADR_OPTS[@]}" \
       --split --cpu `nproc` \
       --mdir "$VADR_MODEL_DIR" \
-      "~{out_basename}.fasta" \
-      "~{out_basename}"
+      vadr_input.fasta \
+      vadr_output
+    mkdir "${OUT_BASENAME}"
+    shopt -s dotglob nullglob
+    for f in vadr_output/*; do
+      name="${f#vadr_output/}"
+      if [[ "$name" == vadr_output* ]]; then
+        name="${OUT_BASENAME}${name#vadr_output}"
+      fi
+      mv "$f" "${OUT_BASENAME}/${name}"
+    done
+    shopt -u dotglob nullglob
+    rmdir vadr_output
 
     # package everything for output
-    tar -C "~{out_basename}" -czvf "~{out_basename}.vadr.tar.gz" .
+    tar -C "${OUT_BASENAME}" -czvf "${OUT_BASENAME}.vadr.tar.gz" .
 
     # get the gene annotations (feature table)
     # the vadr.fail.tbl sometimes contains junk / invalid content that needs to be filtered out
-    cat "~{out_basename}/~{out_basename}.vadr.pass.tbl" \
-        "~{out_basename}/~{out_basename}.vadr.fail.tbl" \
+    cat "${OUT_BASENAME}/${OUT_BASENAME}.vadr.pass.tbl" \
+        "${OUT_BASENAME}/${OUT_BASENAME}.vadr.fail.tbl" \
        | sed '/Additional note/,$d' \
-        > "~{out_basename}.tbl"
+        > "${OUT_BASENAME}.tbl"
 
     # prep alerts into a tsv file for parsing
-    cat "~{out_basename}/~{out_basename}.vadr.alt.list" | cut -f 5 | tail -n +2 \
-      > "~{out_basename}.vadr.alerts.tsv"
-    cat "~{out_basename}.vadr.alerts.tsv" | wc -l > NUM_ALERTS
+    cat "${OUT_BASENAME}/${OUT_BASENAME}.vadr.alt.list" | cut -f 5 | tail -n +2 \
+      > "${OUT_BASENAME}.vadr.alerts.tsv"
+    cat "${OUT_BASENAME}.vadr.alerts.tsv" | wc -l > NUM_ALERTS
 
     # record peak memory usage
     set +o pipefail

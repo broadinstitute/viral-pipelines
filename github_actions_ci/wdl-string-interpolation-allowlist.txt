@@ -88,12 +88,6 @@ pipes/WDL/tasks/tasks_metagenomics.wdl	krona_merge	out_basename
 pipes/WDL/tasks/tasks_metagenomics.wdl	report_primary_kraken_taxa	focal_taxon
 pipes/WDL/tasks/tasks_metagenomics.wdl	report_primary_kraken_taxa	out_basename
 pipes/WDL/tasks/tasks_ncbi.wdl	align_and_annot_transfer_single	out_basename
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	biosample_col_for_fasta_headers
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	filter_to_accession
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	isolate_prefix_override
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	organism_name_override
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	out_basename
-pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_genbank	sequence_id_override
 pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_table	base
 pipes/WDL/tasks/tasks_ncbi.wdl	biosample_to_table	sanitized_id_col
 pipes/WDL/tasks/tasks_ncbi.wdl	download_ref_genomes_from_tsv	emailAddress
@@ -132,12 +126,10 @@ pipes/WDL/tasks/tasks_ncbi.wdl	table2asn	comment
 pipes/WDL/tasks/tasks_ncbi.wdl	table2asn	mol_type
 pipes/WDL/tasks/tasks_ncbi.wdl	table2asn	organism
 pipes/WDL/tasks/tasks_ncbi.wdl	table2asn	out_basename
-pipes/WDL/tasks/tasks_ncbi.wdl	vadr	out_basename
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	biosample_submit_tsv_ftp_upload	base
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	biosample_submit_tsv_ftp_upload	target_path
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	biosample_tsv_filter_preexisting	out_basename
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	biosample_xml_response_to_tsv	out_name
-pipes/WDL/tasks/tasks_ncbi_tools.wdl	fetch_biosamples	out_basename
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	fetch_genbank_metadata	genbank_accession
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	ncbi_sftp_upload	target_path
 pipes/WDL/tasks/tasks_ncbi_tools.wdl	ncbi_sftp_upload	wait_for
@@ -291,7 +283,6 @@ pipes/WDL/tasks/tasks_utils.wdl	fetch_row_from_tsv	idx_col
 pipes/WDL/tasks/tasks_utils.wdl	fetch_row_from_tsv	idx_val
 pipes/WDL/tasks/tasks_utils.wdl	fetch_row_from_tsv	set_default_keys
 pipes/WDL/tasks/tasks_utils.wdl	filter_sequences_by_length	out_fname
-pipes/WDL/tasks/tasks_utils.wdl	json_dict_to_tsv	out_basename
 pipes/WDL/tasks/tasks_utils.wdl	make_empty_file	out_filename
 pipes/WDL/tasks/tasks_utils.wdl	raise	message
 pipes/WDL/tasks/tasks_utils.wdl	rename_file	out_filename

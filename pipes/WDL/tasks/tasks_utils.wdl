@@ -75,7 +75,7 @@ task unpack_archive_to_bucket_path {
             description: "(tar) If specified, tar extraction excludes this many top-level directories. (i.e. if all files of a tarball are containined within a top-level subdirectory, and archive_wrapper_directories_to_strip=1, the files files will be extracted without being placed into a corresponding output sub-directory. Equivalent to the parameter '--strip-components' of GNU tar."
         }
         tar_opts: {
-            description: "(tar) Options to pass to GNU tar during extraction. By default includes: '-v --ignore-zeros --no-ignore-command-error'. Split into arguments like a shell would (quotes and backslashes are honored) but never evaluated. Treat as trusted configuration: tar options such as --to-command run programs."
+            description: "(tar) Options to pass to GNU tar during extraction. By default includes: '-v --ignore-zeros --no-ignore-command-error'. Split into arguments with xargs quoting rules (single and double quotes group words; a backslash escapes only outside quotes) but never evaluated. Treat as trusted configuration: tar options such as --to-command run programs."
         }
 
         # 'gcloud storage cp' params
@@ -158,11 +158,11 @@ task unpack_archive_to_bucket_path {
             DESTINATION="${bucket_path_prefix}/$(< "$OUT_DIR_NAME_FILE")"
         fi
 
-        # split tar_opts and gcloud_storage_cp_opts into arguments the way a shell would (honoring
-        # quotes and backslashes) but without evaluating them
-        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv
+        # split tar_opts and gcloud_storage_cp_opts into arguments with xargs quoting rules,
+        # but without evaluating them
+        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv || exit 1
         mapfile -t TAR_OPTS < tar_opts.argv
-        xargs -r printf '%s\n' < "~{write_lines([gcloud_storage_cp_opts])}" > gcloud_storage_cp_opts.argv
+        xargs -r printf '%s\n' < "~{write_lines([gcloud_storage_cp_opts])}" > gcloud_storage_cp_opts.argv || exit 1
         mapfile -t GCLOUD_STORAGE_CP_OPTS < gcloud_storage_cp_opts.argv
 
         # tar runs --to-command through 'sh -c', so give it a fixed script and pass values
@@ -391,9 +391,9 @@ task tar_extract {
     }
     command <<<
         set -e
-        # split tar_opts into arguments the way a shell would (honoring quotes and backslashes)
+        # split tar_opts into arguments with xargs quoting rules,
         # but without evaluating it: it passes through a file, never spliced into this script
-        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv
+        xargs -r printf '%s\n' < "~{write_lines([tar_opts])}" > tar_opts.argv || exit 1
         mapfile -t TAR_OPTS < tar_opts.argv
         mkdir -p unpack
         cd unpack
@@ -473,9 +473,9 @@ task download_from_url {
         if ~{defined(output_filename)}; then
             WGET_ARGS+=(--output-document "$(< "$OUTPUT_FILENAME_FILE")")
         fi
-        # split additional_wget_opts into arguments the way a shell would (honoring quotes and
-        # backslashes) but without evaluating it
-        xargs -r printf '%s\n' < "~{write_lines(select_all([additional_wget_opts]))}" > additional_wget_opts.argv
+        # split additional_wget_opts into arguments with xargs quoting rules,
+        # but without evaluating it
+        xargs -r printf '%s\n' < "~{write_lines(select_all([additional_wget_opts]))}" > additional_wget_opts.argv || exit 1
         mapfile -t ADDITIONAL_WGET_OPTS < additional_wget_opts.argv
 
         mkdir -p "~{download_subdir_local}/tmp"
@@ -681,11 +681,14 @@ task json_dict_to_tsv {
   }
   File json_file = write_lines([json_data])
   command <<<
-    python3 << CODE
+    python3 << 'CODE'
     import csv, json
+    # out_basename passes through a file, never spliced into this script, so it can't be parsed as code
+    with open("~{write_lines([out_basename])}", 'rt') as inf:
+      out_basename = inf.read().rstrip('\n')
     with open('~{json_file}', 'rt') as inf:
       data = json.load(inf)
-      with open('~{out_basename}.tsv', 'wt') as outf:
+      with open(out_basename + '.tsv', 'wt') as outf:
         writer = csv.DictWriter(outf, fieldnames=data.keys(), delimiter='\t')
         writer.writeheader()
         writer.writerow(data)

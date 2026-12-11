@@ -118,13 +118,20 @@ engine-generated file path into the script and read the value from it:
 SAMPLE_NAME="$(< "~{write_lines([sample_name])}")"                 # then use "$SAMPLE_NAME"
 OPT="$(< "~{write_lines(select_all([optional_string]))}")"          # empty if not given
 mapfile -t IDS < "~{write_lines(id_array)}"                         # then "${IDS[@]}"
-# a free-form option string: split like a shell would, but never evaluated
-xargs -r printf '%s\n' < "~{write_lines(select_all([extra_opts]))}" > extra_opts.argv
+# a free-form option string: split into words, but never evaluated
+xargs -r printf '%s\n' < "~{write_lines(select_all([extra_opts]))}" > extra_opts.argv || exit 1
 mapfile -t EXTRA_OPTS < extra_opts.argv                             # then "${EXTRA_OPTS[@]}"
 ```
 
+xargs splits on whitespace; single and double quotes group words, and a backslash escapes the next
+character only outside quotes (inside double quotes it is literal, unlike bash). `$VAR`, `$(...)`,
+globs and `~` are never expanded. On unbalanced quotes xargs prints the words it parsed so far and
+exits 1, so keep the `|| exit 1` even under `set -e`.
+
 To test whether an optional input was given, use WDL's `defined()` (`if ~{defined(x)}; then`), not a
 file test: Cromwell writes `write_lines([])` as a single newline while miniwdl writes an empty file.
+For the same reason, `mapfile` of an array that may be empty gives one `""` element on Cromwell; if
+that matters, filter blank lines: `mapfile -t IDS < <(grep -v '^[[:space:]]*$' "~{write_lines(ids)}" || true)`.
 
 In Python heredocs, use a quoted delimiter (`<<'CODE'`) and load values with
 `json.load(open("~{write_json(x)}"))`. Cromwell cannot parse a map, object or struct literal *inside*

@@ -533,9 +533,9 @@ task FastqToUBAM {
       optional_arg RUN_DATE          ~{defined(run_date)} "~{write_lines(select_all([run_date]))}"
       optional_arg SEQUENCING_CENTER ~{defined(sequencing_center)} "~{write_lines(select_all([sequencing_center]))}"
 
-      # split additional_picard_options into arguments the way a shell would (honoring quotes
-      # and backslashes) but without evaluating it
-      xargs -r printf '%s\n' < "~{write_lines(select_all([additional_picard_options]))}" > additional_picard_options.argv
+      # split additional_picard_options into arguments with xargs quoting rules,
+      # but without evaluating it
+      xargs -r printf '%s\n' < "~{write_lines(select_all([additional_picard_options]))}" > additional_picard_options.argv || exit 1
       mapfile -t ADDITIONAL_PICARD_OPTIONS < additional_picard_options.argv
 
       picard -Xmx"$mem_in_mb"m \

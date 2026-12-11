@@ -11,12 +11,17 @@ The safe idiom is to render only an engine-generated file path into the
 script and carry the value inside that file:
 
     shell scalar:   NAME="$(< "~{write_lines([name])}")"   ... "$NAME"
-    Python/R:       cfg = json.load(open("~{write_json({...})}"))
-    option string:  xargs -r printf '%s\\n' < "~{write_lines([opts])}" > opts.argv
+    Python/R:       cfg = json.load(open("~{write_json(cfg)}"))   (cfg declared in the task body)
+    option string:  xargs -r printf '%s\\n' < "~{write_lines([opts])}" > opts.argv || exit 1
                     mapfile -t OPTS < opts.argv   ...   tool "${OPTS[@]}"
 
+xargs groups words with single or double quotes and honors a backslash only
+outside quotes; it never expands anything. On unbalanced quotes it prints the
+words parsed so far and exits 1, hence the explicit `|| exit 1`.
+
 Test whether an optional input was given with ~{defined(x)}, not [ -s FILE ]:
-Cromwell writes write_lines([]) as a lone newline, miniwdl as an empty file.
+Cromwell writes write_lines([]) as a lone newline, miniwdl as an empty file
+(so mapfile of an empty array yields one "" element on Cromwell).
 Cromwell cannot parse a map, object or struct literal inside a command
 placeholder, so declare those in the task body and pass the variable to
 write_json(). Python heredocs should use a quoted delimiter (<<'CODE') so
