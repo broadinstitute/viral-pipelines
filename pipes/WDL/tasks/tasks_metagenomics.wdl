@@ -995,3 +995,191 @@ task kaiju {
     dx_instance_type: "mem3_ssd1_v2_x16"
   }
 }
+
+task checkv {
+  meta {
+    description: "Estimates completeness and microbial-host contamination of viral contigs with CheckV (end_to_end), and summarizes the contig set into per-sample scalars."
+  }
+
+  input {
+    File   contigs_fasta
+    File   checkv_db_tar
+
+    Int    machine_mem_gb = 8
+    Int    cpu = 4
+    Int    disk_size = 50
+    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+  }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
+  parameter_meta {
+    contigs_fasta: {
+      description: "Contigs to evaluate, e.g. de novo (SPAdes) contigs. May be empty, in which case all counts are zero.",
+      patterns: ["*.fasta", "*.fa", "*.fna", "*.fasta.gz", "*.fna.gz"],
+      category: "required"
+    }
+    checkv_db_tar: {
+      description: "CheckV database tarball with genome_db/ and hmm_db/ at its root, and a DIAMOND index built with the DIAMOND version in this docker image (e.g. gs://pathogen-public-dbs/checkv/checkv-db-v1.5-diamond2.0.4.tar.zst).",
+      patterns: ["*.tar.gz", "*.tar.lz4", "*.tar.bz2", "*.tar.zst"],
+      category: "required"
+    }
+    checkv_quality_summary: {
+      description: "CheckV quality_summary.tsv: one row per contig with checkv_quality, completeness, completeness_method, contamination and warnings. Completeness is per contig, so a complete segment of a segmented virus may score low; contamination detects microbial host regions only."
+    }
+    checkv_num_contigs_hq: {
+      description: "Number of contigs CheckV rates Complete or High-quality (completeness >= 90%)."
+    }
+    checkv_num_contigs_mq: {
+      description: "Number of contigs CheckV rates Medium-quality or better (completeness >= 50%)."
+    }
+    checkv_bp_mq: {
+      description: "Total length (bp) of contigs rated Medium-quality or better."
+    }
+    checkv_max_completeness: {
+      description: "Highest CheckV completeness (%) of any contig; 0 if no contig has an estimate."
+    }
+    checkv_best_contig: {
+      description: "ID of the contig with the best CheckV estimate (ranked by quality tier, then completeness, then length); empty if no contig has an estimate. The checkv_best_* outputs describe this one contig only: other viruses in a co-infection appear only in checkv_quality_summary."
+    }
+    checkv_best_method: {
+      description: "completeness_method of the best contig: 'AAI-based (high-confidence)', 'AAI-based (medium-confidence)', 'HMM-based (lower-bound)', or for contigs CheckV calls complete 'DTR (high-confidence)', 'ITR (...)' or 'Provirus (...)'."
+    }
+    checkv_best_top_hit: {
+      description: "CheckV database genome (aai_top_hit, e.g. CheckV-043177) that the best contig's AAI-based estimate came from; empty unless checkv_best_method is AAI-based. Look it up in the database's genome_db/checkv_info.tsv."
+    }
+    checkv_best_top_hit_taxon: {
+      description: "Most specific rank of the geNomad-predicted taxonomy that the CheckV database gives checkv_best_top_hit (e.g. Orthomyxoviridae, Coronaviridae). A hint only: it is a prediction for the reference genome, not for the contig, its rank varies (family to class), and it can be wrong (a rhinovirus C reference is labeled Patatavirales). Empty if checkv_best_top_hit is empty."
+    }
+  }
+
+  String out_basename = basename(basename(basename(basename(contigs_fasta, ".gz"), ".fasta"), ".fa"), ".fna")
+
+  command <<<
+    set -ex -o pipefail
+
+    if [ -z "$TMPDIR" ]; then
+      export TMPDIR=$(pwd)
+    fi
+    OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
+    DB_DIR=$(mktemp -d --suffix _db)
+
+    # skip the (slow) database unpack when there are no contigs: the wrapper then only needs an existing db dir
+    N_CONTIGS=$(python3 -c 'import sys; from viral_ngs.core import file; print(file.fasta_length(sys.argv[1]))' "~{contigs_fasta}")
+    if [ "$N_CONTIGS" -gt 0 ]; then
+      read_utils extract_tarball \
+        "~{checkv_db_tar}" "$DB_DIR" \
+        --loglevel=DEBUG
+      du -hs "$DB_DIR"
+    else
+      echo "no contigs in input; skipping CheckV database extraction"
+    fi
+
+    metagenomics --version | tee VERSION
+
+    metagenomics checkv \
+      "~{contigs_fasta}" \
+      "$DB_DIR" \
+      checkv_out \
+      --removeTmp \
+      --threads "$(nproc)" \
+      --loglevel=DEBUG
+
+    for f in quality_summary.tsv completeness.tsv contamination.tsv complete_genomes.tsv; do
+      cp "checkv_out/$f" "$OUT_BASENAME.checkv.$f"
+    done
+    cp checkv_out/viruses.fna   "$OUT_BASENAME.checkv.viruses.fasta"
+    cp checkv_out/proviruses.fna "$OUT_BASENAME.checkv.proviruses.fasta"
+
+    DB_DIR="$DB_DIR" python3 <<'CODE'
+    import csv, os
+
+    TIER_RANK = {'Complete': 4, 'High-quality': 3, 'Medium-quality': 2, 'Low-quality': 1}
+
+    def as_float(x):
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return None
+
+    with open('checkv_out/quality_summary.tsv', 'rt') as inf:
+        rows = list(csv.DictReader(inf, delimiter='\t'))
+    with open('checkv_out/completeness.tsv', 'rt') as inf:
+        top_hits = {r['contig_id']: r.get('aai_top_hit', '') for r in csv.DictReader(inf, delimiter='\t')}
+
+    mq = [r for r in rows if TIER_RANK.get(r['checkv_quality'], 0) >= 2]
+    hq = [r for r in rows if TIER_RANK.get(r['checkv_quality'], 0) >= 3]
+    scored = [r for r in rows if as_float(r['completeness']) is not None]
+    best = max(scored,
+               key=lambda r: (TIER_RANK.get(r['checkv_quality'], 0),
+                              as_float(r['completeness']),
+                              int(r['contig_length'])),
+               default=None)
+
+    def na_to_empty(x):
+        return '' if x in (None, 'NA') else x
+
+    outputs = {
+        'NUM_HQ': len(hq),
+        'NUM_MQ': len(mq),
+        'BP_MQ': sum(int(r['contig_length']) for r in mq),
+        'MAX_COMPLETENESS': max((as_float(r['completeness']) for r in scored), default=0.0),
+        'BEST_CONTIG': best['contig_id'] if best else '',
+        'BEST_METHOD': na_to_empty(best['completeness_method']) if best else '',
+        # completeness.tsv lists aai_top_hit even when CheckV rejected the AAI match and fell back to HMM
+        'BEST_TOP_HIT': na_to_empty(top_hits.get(best['contig_id']))
+                        if best and best['completeness_method'].startswith('AAI-based') else '',
+        'BEST_TOP_HIT_TAXON': '',
+    }
+    info_tsv = os.path.join(os.environ['DB_DIR'], 'genome_db', 'checkv_info.tsv')
+    if outputs['BEST_TOP_HIT'] and os.path.isfile(info_tsv):
+        with open(info_tsv, 'rt') as inf:
+            for r in csv.DictReader(inf, delimiter='\t'):
+                if r['checkv_id'] == outputs['BEST_TOP_HIT']:
+                    ranks = [x for x in (r.get('genomad_taxonomy') or '').split(';') if x]
+                    outputs['BEST_TOP_HIT_TAXON'] = ranks[-1] if ranks else ''
+                    break
+    for k, v in outputs.items():
+        with open(k, 'wt') as outf:
+            outf.write(str(v) + '\n')
+    CODE
+
+    cat /proc/uptime | cut -f 1 -d ' ' > UPTIME_SEC
+    { if [ -f /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.peak ]; then cat /sys/fs/cgroup/memory/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes; else echo "0"; fi; } > MEM_BYTES
+  >>>
+
+  output {
+    File   checkv_quality_summary   = "~{out_basename}.checkv.quality_summary.tsv"
+    File   checkv_completeness      = "~{out_basename}.checkv.completeness.tsv"
+    File   checkv_contamination     = "~{out_basename}.checkv.contamination.tsv"
+    File   checkv_complete_genomes  = "~{out_basename}.checkv.complete_genomes.tsv"
+    File   checkv_viruses_fasta     = "~{out_basename}.checkv.viruses.fasta"
+    File   checkv_proviruses_fasta  = "~{out_basename}.checkv.proviruses.fasta"
+
+    Int    checkv_num_contigs_hq    = read_int("NUM_HQ")
+    Int    checkv_num_contigs_mq    = read_int("NUM_MQ")
+    Int    checkv_bp_mq             = read_int("BP_MQ")
+    Float  checkv_max_completeness  = read_float("MAX_COMPLETENESS")
+    String checkv_best_contig       = read_string("BEST_CONTIG")
+    String checkv_best_method       = read_string("BEST_METHOD")
+    String checkv_best_top_hit      = read_string("BEST_TOP_HIT")
+    String checkv_best_top_hit_taxon = read_string("BEST_TOP_HIT_TAXON")
+
+    Int    max_ram_gb               = ceil(read_float("MEM_BYTES")/1000000000)
+    Int    runtime_sec              = ceil(read_float("UPTIME_SEC"))
+    String viralngs_version         = read_string("VERSION")
+  }
+
+  runtime {
+    docker: docker
+    noAddress: no_address
+    memory: "~{machine_mem_gb} GB"
+    cpu: cpu
+    disks: "local-disk ~{disk_size} SSD"
+    disk: "~{disk_size} GB" # TES
+    dx_instance_type: "mem1_ssd1_v2_x4"
+    preemptible: 2
+  }
+}
