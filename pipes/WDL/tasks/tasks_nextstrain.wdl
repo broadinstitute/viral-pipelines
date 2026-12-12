@@ -1338,13 +1338,28 @@ task draft_augur_tree {
     command <<<
         set -e
         augur version > VERSION
+
+        # tree_builder_args passes through a file, never spliced into this script. augur itself
+        # runs the tree builder through a shell with these args appended, so only allow
+        # characters that tree builder options need.
+        TREE_BUILDER_ARGS=()
+        if ~{defined(tree_builder_args)}; then
+          TREE_BUILDER_ARGS_VALUE="$(< "~{write_lines(select_all([tree_builder_args]))}")"
+          ALLOWED_TREE_BUILDER_ARGS='^[-A-Za-z0-9 _.,:=+/]*$'
+          if [[ ! "$TREE_BUILDER_ARGS_VALUE" =~ $ALLOWED_TREE_BUILDER_ARGS ]]; then
+            echo "ERROR: tree_builder_args may only contain letters, digits, spaces and _.,:=+/- (augur passes it to a shell)" >&2
+            exit 1
+          fi
+          TREE_BUILDER_ARGS=(--tree-builder-args="$TREE_BUILDER_ARGS_VALUE")
+        fi
+
         AUGUR_RECURSION_LIMIT=100000 augur tree --alignment "~{msa_or_vcf}" \
             --output "~{out_basename}_~{method}.nwk" \
             --method "~{method}" \
             --substitution-model ~{default="GTR" substitution_model} \
             ~{"--exclude-sites " + exclude_sites} \
             ~{"--vcf-reference " + vcf_reference} \
-            ~{"--tree-builder-args " + tree_builder_args} \
+            "${TREE_BUILDER_ARGS[@]}" \
             --nthreads auto
         cat /proc/uptime | cut -f 1 -d ' ' > UPTIME_SEC
         cat /proc/loadavg > CPU_LOAD

@@ -18,12 +18,24 @@ task Fetch_SRA_to_BAM {
     }
     command <<<
         set -e
-        ~{if defined(ncbi_api_key) then "export NCBI_API_KEY=~{ncbi_api_key}}" else ""}
+        # String inputs pass through files, never spliced into this script, so they can't be parsed as code
+        SRA_ID="$(< "~{write_lines([SRA_ID])}")"
+        SAMPLE_NAME_OVERRIDE="$(< "~{write_lines(select_all([sample_name]))}")"
+        EMAIL_ADDRESS="$(< "~{write_lines(select_all([email_address]))}")"
+        NCBI_API_KEY_FILE="~{write_lines(select_all([ncbi_api_key]))}"
+        if ~{defined(ncbi_api_key)}; then
+            NCBI_API_KEY="$(< "$NCBI_API_KEY_FILE")"
+            export NCBI_API_KEY
+        fi
+        EMAIL_ARGS=()
+        if [ -n "$EMAIL_ADDRESS" ]; then
+            EMAIL_ARGS=(-email "$EMAIL_ADDRESS")
+        fi
 
         # fetch SRA metadata on this record
-        esearch ~{if defined(email_address) then "-email ~{email_address}" else ""} -db sra -query "~{SRA_ID}" | efetch -db sra ~{if defined(email_address) then "-email ~{email_address}" else ""} -mode json -json > SRA.json
+        esearch "${EMAIL_ARGS[@]}" -db sra -query "$SRA_ID" | efetch -db sra "${EMAIL_ARGS[@]}" -mode json -json > SRA.json
 
-        cp SRA.json "~{SRA_ID}.json"
+        cp SRA.json "${SRA_ID}.json"
 
         # pull reads from SRA and make a fully annotated BAM -- must succeed
         CENTER=$(jq -r .EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.SUBMISSION.center_name SRA.json)
@@ -31,10 +43,10 @@ task Fetch_SRA_to_BAM {
         MODEL=$(jq -r ".EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.EXPERIMENT.PLATFORM.$PLATFORM.INSTRUMENT_MODEL" SRA.json)
         SAMPLE=$(jq -r '.EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.SAMPLE.IDENTIFIERS.EXTERNAL_ID|select(.namespace == "BioSample")|.content' SRA.json)
         LIBRARY=$(jq -r .EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.EXPERIMENT.alias SRA.json)
-        RUNDATE=$(jq -r '(.EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.RUN_SET | (if (.RUN|type) == "object" then (.RUN) else (.RUN[] | select(any(.; .accession == "~{SRA_ID}"))) end) | .SRAFiles) | if (.SRAFile|type) == "object" then .SRAFile.date else [.SRAFile[]|select(.supertype == "Original" or .supertype=="Primary ETL")][0].date end' SRA.json | cut -f 1 -d ' ')
+        RUNDATE=$(jq -r --arg sra_id "$SRA_ID" '(.EXPERIMENT_PACKAGE_SET.EXPERIMENT_PACKAGE.RUN_SET | (if (.RUN|type) == "object" then (.RUN) else (.RUN[] | select(any(.; .accession == $sra_id))) end) | .SRAFiles) | if (.SRAFile|type) == "object" then .SRAFile.date else [.SRAFile[]|select(.supertype == "Original" or .supertype=="Primary ETL")][0].date end' SRA.json | cut -f 1 -d ' ')
 
-        if [[ -n "~{sample_name}" ]]; then
-            SAMPLE="~{sample_name}"
+        if [[ -n "$SAMPLE_NAME_OVERRIDE" ]]; then
+            SAMPLE="$SAMPLE_NAME_OVERRIDE"
         fi
 
         if [ "$PLATFORM" = "OXFORD_NANOPORE" ]; then
@@ -44,12 +56,12 @@ task Fetch_SRA_to_BAM {
             SAM_PLATFORM="$PLATFORM"
         fi
 
-        sam-dump --unaligned --header "~{SRA_ID}" \
+        sam-dump --unaligned --header "${SRA_ID}" \
             | samtools view -bhS - \
             > temp.bam
         picard AddOrReplaceReadGroups \
             I=temp.bam \
-            O="~{SRA_ID}.bam" \
+            O="${SRA_ID}.bam" \
             RGID=1 \
             RGLB="$LIBRARY" \
             RGSM="$SAMPLE" \
@@ -60,15 +72,15 @@ task Fetch_SRA_to_BAM {
             RGCN="$CENTER" \
             VALIDATION_STRINGENCY=SILENT
         rm temp.bam
-        samtools view -H "~{SRA_ID}.bam"
+        samtools view -H "${SRA_ID}.bam"
 
         # emit numeric WDL outputs
-        echo $CENTER > OUT_CENTER
-        echo $PLATFORM > OUT_PLATFORM
-        echo $SAMPLE > OUT_BIOSAMPLE
-        echo $LIBRARY > OUT_LIBRARY
-        echo $RUNDATE > OUT_RUNDATE
-        samtools view -c "~{SRA_ID}.bam" | tee OUT_NUM_READS
+        printf '%s\n' "$CENTER" > OUT_CENTER
+        printf '%s\n' "$PLATFORM" > OUT_PLATFORM
+        printf '%s\n' "$SAMPLE" > OUT_BIOSAMPLE
+        printf '%s\n' "$LIBRARY" > OUT_LIBRARY
+        printf '%s\n' "$RUNDATE" > OUT_RUNDATE
+        samtools view -c "${SRA_ID}.bam" | tee OUT_NUM_READS
 
         # pull other metadata from SRA -- allow for silent failures here!
         touch OUT_MODEL OUT_COLLECTION_DATE OUT_STRAIN OUT_COLLECTED_BY OUT_GEO_LOC
@@ -93,8 +105,9 @@ task Fetch_SRA_to_BAM {
             SRA.json | tee OUT_LIBRARY_STRATEGY
 
         set -e
-        python3 << CODE
+        python3 - "$SRA_ID" << 'CODE'
         import json
+        import sys
         with open('SRA.json', 'rt') as inf:
             meta = json.load(inf)
         # reorganize to look more like a biosample attributes tsv
@@ -121,7 +134,7 @@ task Fetch_SRA_to_BAM {
                 biosample[key_us] = biosample.get(key_uk,'')
 
         # write outputs
-        with open('~{SRA_ID}-biosample_attributes.json', 'wt') as outf:
+        with open(sys.argv[1] + '-biosample_attributes.json', 'wt') as outf:
             json.dump(biosample, outf)
         CODE
     >>>
@@ -187,6 +200,7 @@ task fetch_genbank_metadata {
 task biosample_tsv_filter_preexisting {
     input {
         File           meta_submit_tsv
+        String         email_address
 
         String         out_basename = "biosample_attributes"
         String         docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
@@ -210,8 +224,13 @@ task biosample_tsv_filter_preexisting {
         cat SAMPLES.txt | wc -l | tee COUNT_IN
 
         # fetch attributes file for anything already registered
+        # (isolate names are free text: read them as whole lines, never word-split or globbed)
+        mapfile -t SAMPLES < <(grep -v '^[[:space:]]*$' SAMPLES.txt || true)
+        EMAIL_ADDRESS="$(< "~{write_lines([email_address])}")"
+        OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
         /opt/docker/scripts/biosample-fetch_attributes.py \
-            $(cat SAMPLES.txt) "~{out_basename}"
+            --email "$EMAIL_ADDRESS" \
+            "${SAMPLES[@]}" "$OUT_BASENAME"
 
         # extract all the sample_name values from NCBI
         python3<<CODE
@@ -249,6 +268,7 @@ task biosample_tsv_filter_preexisting {
 task fetch_biosamples {
     input {
         Array[String]  biosample_ids
+        String         email_address
 
         String         out_basename = "biosample_attributes"
         String         docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
@@ -260,8 +280,14 @@ task fetch_biosamples {
     }
     command <<<
         set -e
+        # ids pass through a file, never spliced into this script, so they can't be parsed as code
+        # drop blank entries: Cromwell writes write_lines([]) as a lone newline, and a blank id is never valid
+        mapfile -t BIOSAMPLE_IDS < <(grep -v '^[[:space:]]*$' "~{write_lines(biosample_ids)}" || true)
+        EMAIL_ADDRESS="$(< "~{write_lines([email_address])}")"
+        OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
         /opt/docker/scripts/biosample-fetch_attributes.py \
-            ~{sep=' ' biosample_ids} "~{out_basename}"
+            --email "$EMAIL_ADDRESS" \
+            "${BIOSAMPLE_IDS[@]}" "$OUT_BASENAME"
     >>>
     output {
         File    biosample_attributes_tsv  = "~{out_basename}.tsv"
@@ -497,16 +523,20 @@ task group_sra_bams_by_biosample {
     }
   }
   command <<<
-    python3 << CODE
+    python3 << 'CODE'
     import os.path
     import json
 
     # WDL arrays to python arrays
     bam_uris = list(x for x in '~{sep="*" bam_filepaths}'.split('*') if x)
-    biosample_accs = list(x for x in '~{sep="*" biosamples}'.split('*') if x)
+    # String arrays arrive as JSON files, never spliced into this script, so they can't be parsed as code
+    with open("~{write_json(biosamples)}", 'rt') as inf:
+        biosample_accs = list(x for x in json.load(inf) if x)
     attributes = list(x for x in '~{sep="*" biosample_attributes_jsons}'.split('*') if x)
-    libstrats = list(x for x in '~{sep="*" library_strategies}'.split('*') if x)
-    seqplats = list(x for x in '~{sep="*" seq_platforms}'.split('*') if x)
+    with open("~{write_json(library_strategies)}", 'rt') as inf:
+        libstrats = list(x for x in json.load(inf) if x)
+    with open("~{write_json(seq_platforms)}", 'rt') as inf:
+        seqplats = list(x for x in json.load(inf) if x)
     assert len(bam_uris) == len(biosample_accs) == len(attributes) == len(libstrats) == len(seqplats)
 
     # lookup table files to dicts

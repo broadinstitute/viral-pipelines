@@ -360,6 +360,20 @@ task illumina_demux {
     
     cols_to_revcomp="~{sep=' ' select_first([barcode_columns_to_rev_comp,[default_revcomp_barcode_column]])}"
 
+    # run metadata strings pass through files, never spliced into this script, so they can't be parsed as code
+    DEMUX_META_ARGS=()
+    # optional_arg FLAG DEFINED FILE: pass FLAG=<contents of FILE> if DEFINED is true (from WDL
+    # defined(); a file test cannot tell, since Cromwell writes write_lines([]) as a lone newline)
+    optional_arg () {
+      if [ "$2" = true ]; then
+        DEMUX_META_ARGS+=("$1=$(< "$3")")
+      fi
+    }
+    optional_arg --sequencing_center ~{defined(sequencingCenter)} "~{write_lines(select_all([sequencingCenter]))}"
+    optional_arg --flowcell          ~{defined(flowcell)} "~{write_lines(select_all([flowcell]))}"
+    optional_arg --read_structure    ~{defined(readStructure)} "~{write_lines(select_all([readStructure]))}"
+    optional_arg --run_start_date    ~{defined(runStartDate)} "~{write_lines(select_all([runStartDate]))}"
+
     # note that we are intentionally setting --threads to about 2x the core
     # count. seems to still provide speed benefit (over 1x) when doing so.
     illumina illumina_demux \
@@ -368,17 +382,14 @@ task illumina_demux {
       . \
       ~{'--sampleSheet="' + samplesheet + '"'} \
       ~{'--runInfo="' + runinfo + '"'} \
-      ~{'--sequencing_center="' + sequencingCenter + '"'} \
+      "${DEMUX_META_ARGS[@]}" \
       --outMetrics=metrics.txt \
       --commonBarcodes=barcodes.txt \
-      ~{'--flowcell=' + flowcell} \
       $demux_min_base_quality \
       ~{'--max_mismatches=' + maxMismatches} \
       ~{'--min_mismatch_delta=' + minMismatchDelta} \
       ~{'--max_no_calls=' + maxNoCalls} \
-      ~{'--read_structure=' + readStructure} \
       ~{'--minimum_quality=' + minimumQuality} \
-      ~{'--run_start_date=' + runStartDate} \
       ~{'--tile_limit=' + tileLimit} \
       ~{'--first_tile=' + firstTile} \
       ~{true="--sort=true" false="--sort=false" sort_reads} \
@@ -1145,12 +1156,18 @@ task demux_fastqs {
       FASTQ_R2="trimmed/$(basename "$FASTQ_R2")"
     fi
 
+    # sequencingCenter comes from run metadata: pass it through a file, never as script text
+    SEQ_CENTER_ARGS=()
+    if ~{defined(sequencingCenter)}; then
+      SEQ_CENTER_ARGS=(--sequencing_center "$(< "~{write_lines(select_all([sequencingCenter]))}")")
+    fi
+
     illumina splitcode_demux_fastqs \
       --fastq_r1 "$FASTQ_R1" \
       ${FASTQ_R2:+--fastq_r2 "$FASTQ_R2"} \
       --samplesheet "~{samplesheet}" \
       --runinfo "~{runinfo_xml}" \
-      ~{'--sequencing_center "' + sequencingCenter + '"'} \
+      "${SEQ_CENTER_ARGS[@]}" \
       ~{'--trim_r1_right_of_barcode ' + inner_barcode_trim_r1_right_of_barcode} \
       ~{'--predemux_trim_r1_3prime '  + inner_barcode_predemux_trim_r1_3prime} \
       ~{'--predemux_trim_r2_5prime '  + inner_barcode_predemux_trim_r2_5prime} \

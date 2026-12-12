@@ -143,6 +143,7 @@ task lofreq {
   Int disk_size = ceil(5 * size(aligned_bam, "GB") + 50)
   command <<<
     set -e -o pipefail
+    OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
 
     lofreq version | grep version | sed 's/.* \(.*\)/\1/g' | tee LOFREQ_VERSION
 
@@ -157,7 +158,7 @@ task lofreq {
 
     # samtools faidx fails if fasta is empty
     if [ $(grep -v '^>' reference.fasta | tr -d '\nNn' | wc -c) == "0" ]; then
-      touch "~{out_basename}.vcf"
+      touch "${OUT_BASENAME}.vcf"
       exit 0
     fi
 
@@ -181,13 +182,17 @@ task lofreq {
     samtools sort -o sorted.bam indelqual.bam
     samtools index sorted.bam
 
-    # parallelized variant calling
+    # parallelized variant calling; call-parallel passes the output path to a shell itself, so give
+    # it a fixed name and rename afterwards
     lofreq call-parallel \
       --pp-threads ~{cpu} \
       ~{true='--call-indels' false="" call_indels} \
       -f reference.fasta \
-      -o "~{out_basename}.vcf" \
+      -o lofreq_calls.vcf \
       sorted.bam
+    if [ "${OUT_BASENAME}" != lofreq_calls ]; then
+      mv lofreq_calls.vcf "${OUT_BASENAME}.vcf"
+    fi
   >>>
 
   output {

@@ -70,6 +70,13 @@ task assemble {
 
         assembly --version | tee VERSION
 
+        # spades_options passes through a file, never spliced into this script, so it can't be parsed as code
+        SPADES_OPTIONS_FILE="~{write_lines(select_all([spades_options]))}"
+        SPADES_ARGS=()
+        if ~{defined(spades_options)}; then
+          SPADES_ARGS=(--spadesOpts="$(< "$SPADES_OPTIONS_FILE")")
+        fi
+
         assembly assemble_spades \
           "~{reads_unmapped_bam}" \
           "~{trim_clip_db}" \
@@ -77,7 +84,7 @@ task assemble {
           ~{'--nReads=' + spades_n_reads} \
           ~{true="--alwaysSucceed" false="" always_succeed} \
           ~{'--minContigLen=' + spades_min_contig_len} \
-          ~{'--spadesOpts="' + spades_options + '"'} \
+          "${SPADES_ARGS[@]}" \
           --memLimitGb $mem_in_gb \
           --outReads="~{sample_name}.subsamp.bam" \
           --loglevel=DEBUG
@@ -788,13 +795,20 @@ task align_reads {
       read_utils index_fasta_picard assembly.fasta --loglevel=DEBUG
       read_utils index_fasta_samtools assembly.fasta --loglevel=DEBUG
 
+      # aligner_options passes through a file, never spliced into this script, so it can't be parsed as code
+      ALIGNER_OPTIONS_FILE="~{write_lines(select_all([aligner_options]))}"
+      ALIGNER_ARGS=()
+      if ~{defined(aligner_options)}; then
+        ALIGNER_ARGS=(--aligner_options "$(< "$ALIGNER_OPTIONS_FILE")")
+      fi
+
       read_utils align_and_fix \
         "$INPUT_BAM" \
         assembly.fasta \
         --outBamAll "~{sample_name}.all.bam" \
         --outBamFiltered "~{sample_name}.mapped.bam" \
         --aligner ~{aligner} \
-        ~{'--aligner_options "' + aligner_options + '"'} \
+        "${ALIGNER_ARGS[@]}" \
         ~{true='--skipMarkDupes' false="" skip_mark_dupes} \
         --JVMmemory "$mem_in_mb"m \
         --loglevel=DEBUG
