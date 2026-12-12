@@ -75,11 +75,11 @@ task Fetch_SRA_to_BAM {
         samtools view -H "${SRA_ID}.bam"
 
         # emit numeric WDL outputs
-        echo $CENTER > OUT_CENTER
-        echo $PLATFORM > OUT_PLATFORM
-        echo $SAMPLE > OUT_BIOSAMPLE
-        echo $LIBRARY > OUT_LIBRARY
-        echo $RUNDATE > OUT_RUNDATE
+        printf '%s\n' "$CENTER" > OUT_CENTER
+        printf '%s\n' "$PLATFORM" > OUT_PLATFORM
+        printf '%s\n' "$SAMPLE" > OUT_BIOSAMPLE
+        printf '%s\n' "$LIBRARY" > OUT_LIBRARY
+        printf '%s\n' "$RUNDATE" > OUT_RUNDATE
         samtools view -c "${SRA_ID}.bam" | tee OUT_NUM_READS
 
         # pull other metadata from SRA -- allow for silent failures here!

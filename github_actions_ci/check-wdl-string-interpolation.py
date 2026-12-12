@@ -29,8 +29,11 @@ bash does not expand $(...) in them either.
 
 This check walks every task with miniwdl's parser and reports each command
 placeholder whose rendered text comes from a String, Array[String] or Map
-value, in any quoting context. Exempt: references that only reach the output
-through write_*() (which renders a file path), defined(), length() or size().
+value, in any quoting context. It also counts a File declared from a String
+expression (File out = "~{name}.tsv": its path is the String's text) and any
+read_*() call, which pastes file contents. Exempt: references that only reach
+the output through write_*() (which renders a file path), defined(), length()
+or size().
 
 Known findings live in wdl-string-interpolation-allowlist.txt, one
 "file<TAB>task<TAB>variable" per line. The check fails on any finding not in
@@ -43,7 +46,10 @@ What this check does NOT catch:
     the tool, so trust in those inputs is a separate decision
   * secrets rendered into the script (they land in plaintext in the
     execution directory)
-  * hostile File names (File inputs are not checked)
+  * hostile names of File inputs (localized paths keep the basename, which can
+    carry a sample name; File inputs themselves are not checked)
+  * a second use of an already-allowlisted variable in the same task (the
+    allowlist is keyed per variable, not per use)
   * taint: it does not know which values come from untrusted data, so
     prioritizing fixes still needs a human
 The quoting context in the report ("unquoted", "double", ...) comes from a
@@ -87,6 +93,29 @@ def is_stringy(t):
     return False
 
 
+def is_pathy(t):
+    if isinstance(t, (WDL.Type.File, WDL.Type.Directory)):
+        return True
+    if isinstance(t, WDL.Type.Array):
+        return is_pathy(t.item_type)
+    return False
+
+
+def rendered_reads(expr):
+    """Names of read_*() calls whose result (file contents) ends up in the rendered placeholder."""
+    if isinstance(expr, WDL.Expr.Apply):
+        if expr.function_name.startswith("write_") or expr.function_name in OPAQUE_FUNCTIONS:
+            return set()
+        if expr.function_name.startswith("read_"):
+            return {expr.function_name + "()"}
+    if isinstance(expr, WDL.Expr.IfThenElse):
+        return rendered_reads(expr.consequent) | rendered_reads(expr.alternative)
+    out = set()
+    for child in expr.children:
+        out |= rendered_reads(child)
+    return out
+
+
 def rendered_idents(expr):
     """Identifiers whose text can end up in the rendered placeholder."""
     if isinstance(expr, WDL.Expr.Apply):
@@ -126,10 +155,18 @@ def quote_context(before):
 
 
 def scan_task(relpath, task):
-    stringy = {d.name for d in (task.inputs or []) if is_stringy(d.type)}
-    stringy |= {d.name for d in task.postinputs if is_stringy(d.type)}
-    if not stringy:
-        return []
+    decls = list(task.inputs or []) + list(task.postinputs)
+    stringy = {d.name for d in decls if is_stringy(d.type)}
+    # a File/Directory declared from a String expression (e.g. File out = "~{name}.tsv") is not
+    # localized: its path is the String's text, so treat it as a String too
+    changed = True
+    while changed:
+        changed = False
+        for d in decls:
+            if d.name not in stringy and d.expr is not None and is_pathy(d.type) \
+                    and rendered_idents(d.expr) & stringy:
+                stringy.add(d.name)
+                changed = True
 
     text = ""
     placeholders = []
@@ -162,7 +199,8 @@ def scan_task(relpath, task):
 
     findings = []
     for offset, ph in placeholders:
-        names = rendered_idents(ph.expr) & stringy
+        # read_*() in a command pastes file contents into the script
+        names = (rendered_idents(ph.expr) & stringy) | rendered_reads(ph.expr)
         if not names:
             continue
         li = bisect.bisect_right(starts, offset) - 1

@@ -101,21 +101,6 @@ jobs:
           github_actions_ci/check-wdl-runtimes.sh
           miniwdl check pipes/WDL/workflows/*.wdl
           github_actions_ci/check-wdl-tsv-column-order.sh
-
-  lint_wdl_string_interpolation:
-    # separate job so a lint failure does not skip the test jobs that need validate_wdl_miniwdl
-    if: github.event_name != 'push' || github.event.pull_request == null
-    runs-on: ubuntu-24.04
-    steps:
-      - name: checkout repository
-        uses: actions/checkout@v6
-      - name: install python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.10'
-      - name: install miniwdl
-        run: |
-          pip3 -q install miniwdl
       - name: check for String values spliced into task commands
         run: |
           github_actions_ci/check-wdl-string-interpolation.py

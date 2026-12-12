@@ -147,7 +147,7 @@ which re-shells its file names and, with `--split`, its option values). For thos
 file names and rename afterwards, and restrict option values to characters that can't be shell syntax.
 
 `github_actions_ci/check-wdl-string-interpolation.py` flags new String placeholders in task commands
-(CI job `lint_wdl_string_interpolation`). Its allowlist holds existing findings and may only shrink:
+(CI job `validate_wdl_miniwdl`). Its allowlist holds existing findings and may only shrink:
 when you fix one, delete its line.
 
 ### Testing Requirements

@@ -646,7 +646,8 @@ task MultiQC {
   command <<<
       set -ex -o pipefail
 
-      echo "~{sep='\n' input_files}" > input-filenames.txt
+      # file paths pass through a file, never spliced into this script, so they can't be parsed as code
+      cat "~{write_lines(input_files)}" > input-filenames.txt
       echo "" >> input-filenames.txt
 
       # title and comment pass through files, never spliced into this script, so they can't be parsed as code
@@ -779,10 +780,10 @@ task multiqc_from_bams {
     uptime
 
     # Write BAM paths to file for parallel processing
+    # (paths pass through a file, never spliced into this script, so they can't be parsed as code;
+    # BAM names often carry sample names; drop the blank line Cromwell may write)
     BAM_LIST="bam_files.txt"
-    for bam in ~{sep=' ' input_bams}; do
-      echo "$bam" >> "$BAM_LIST"
-    done
+    grep -v '^[[:space:]]*$' "~{write_lines(input_bams)}" > "$BAM_LIST"
 
     num_bams=$(wc -l < "$BAM_LIST")
     num_cpus=$(nproc)

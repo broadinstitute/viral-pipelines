@@ -1303,14 +1303,23 @@ task table2asn {
     cp "~{assembly_fasta}" "~{out_basename}.fsa" # input fasta must be in CWD so output files end up next to it
     touch "~{out_basename}.val"  # this file isn't produced if no errors/warnings
 
+    # String values pass through files, never spliced into this script, so they can't be parsed as
+    # code (organism names can contain quotes, e.g. O'nyong-nyong virus)
+    ORGANISM="$(< "~{write_lines([organism])}")"
+    MOL_TYPE="$(< "~{write_lines([mol_type])}")"
+    COMMENT_ARGS=()
+    if ~{defined(comment)}; then
+      COMMENT_ARGS=(-y "$(< "~{write_lines(select_all([comment]))}")")
+    fi
+
     table2asn \
       -t "~{authors_sbt}" \
       -i "~{out_basename}.fsa" \
       -f "~{annotations_tbl}" \
       ~{'-w "' + structured_comment_file + '"'} \
-      -j '[gcode=~{genetic_code}][moltype=~{mol_type}][organism=~{organism}]' \
+      -j "[gcode=~{genetic_code}][moltype=${MOL_TYPE}][organism=${ORGANISM}]" \
       ~{'-src-file "' + source_modifier_table + '"'} \
-      ~{'-y "' + comment + '"'} \
+      "${COMMENT_ARGS[@]}" \
       -a s -V vb
 
     set +x
@@ -1678,7 +1687,8 @@ task vadr {
     rmdir "$VADR_OUT"
 
     # package everything for output
-    tar -C "${OUT_BASENAME}" -czvf "${OUT_BASENAME}.vadr.tar.gz" .
+    # (./ prefix: GNU tar reads a name with a colon before any slash as a remote host:file)
+    tar -C "${OUT_BASENAME}" -czvf "./${OUT_BASENAME}.vadr.tar.gz" .
 
     # get the gene annotations (feature table)
     # the vadr.fail.tbl sometimes contains junk / invalid content that needs to be filtered out
