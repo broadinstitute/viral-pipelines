@@ -12,6 +12,10 @@ task pangolin_one_sample {
         Boolean update_dbs_now=false
         String  docker = "quay.io/staphb/pangolin:4.4-pdata-1.41"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = (!update_dbs_now) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
     String basename = basename(genome_fasta, ".fasta")
     Int disk_size = 50
     command <<<
@@ -60,6 +64,7 @@ task pangolin_one_sample {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "3 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -95,6 +100,10 @@ task pangolin_many_samples {
         String       basename
         String       docker = "quay.io/staphb/pangolin:4.4-pdata-1.41"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = (!update_dbs_now) && (sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker)
     Int disk_size = 100
     command <<<
         set -ex
@@ -155,6 +164,7 @@ task pangolin_many_samples {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "14 GB"
         cpu:    16
         disks: "local-disk ~{disk_size} HDD"
@@ -199,6 +209,10 @@ task sequencing_report {
         Int     machine_mem_gb = 7
         String  docker = "quay.io/broadinstitute/sc2-rmd:0.1.25"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     Int disk_size = 250
     command <<<
         set -e
@@ -216,6 +230,7 @@ task sequencing_report {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -256,6 +271,10 @@ task sc2_meta_final {
 
         String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(basename(assembly_stats_tsv, '.txt'), '.tsv')
     Int disk_size = 50
     command <<<
@@ -374,6 +393,7 @@ task sc2_meta_final {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -406,6 +426,10 @@ task crsp_meta_etl {
 
         String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(basename(basename(sample_meta_crsp, '.txt'), '.tsv'), '.metadata')
     Int disk_size = 50
     command <<<
@@ -545,6 +569,7 @@ task crsp_meta_etl {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"

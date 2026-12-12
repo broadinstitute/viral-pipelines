@@ -15,8 +15,12 @@ task deplete_taxa {
 
     Int?         cpu
     Int?         machine_mem_gb
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   # Autoscale CPU based on input size: 8 CPUs for ~1M reads (0.15 GB), 96 CPUs for ~100M reads (15 GB)
   # Linear scaling: 8 + (input_GB / 15) * 88, capped at 96, rounded to nearest multiple of 4
@@ -122,6 +126,7 @@ task deplete_taxa {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb_actual} GB"
     cpu: cpu_actual
     disks: "local-disk ~{disk_size} LOCAL"
@@ -142,8 +147,12 @@ task filter_to_taxon {
     String   neg_control_prefixes_space_separated = "neg water NTC"
 
     Int      machine_mem_gb = 15
-    String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String   docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   # do this in two steps in case the input doesn't actually have "cleaned" in the name
   String   bam_basename = basename(basename(reads_unmapped_bam, ".bam"), ".cleaned")
@@ -183,6 +192,7 @@ task filter_to_taxon {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 16
     disks: "local-disk ~{disk_size} LOCAL"
@@ -196,8 +206,12 @@ task build_lastal_db {
     File   sequences_fasta
 
     Int    machine_mem_gb = 7
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   String db_name = basename(sequences_fasta, ".fasta")
   Int    disk_size = 375
@@ -219,6 +233,7 @@ task build_lastal_db {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 2
     disks: "local-disk ~{disk_size} LOCAL"

@@ -5,8 +5,13 @@ task taxid_to_nextclade_dataset_name {
         Int     taxid
         File    taxdump_tgz
         File    nextclade_by_taxid_tsv # "gs://pathogen-public-dbs/viral-references/typing/nextclade-by-taxid.tsv"
-        String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+        String  docker = "broadinstitute/viral-ngs:3.0.31-classify"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     command <<<
         set -e
 
@@ -38,6 +43,7 @@ task taxid_to_nextclade_dataset_name {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu:   1
         disks: "local-disk 100 HDD"
@@ -313,6 +319,7 @@ task nextmeta_prep {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -328,9 +335,14 @@ task derived_cols {
         String?       lab_highlight_loc
         Array[File]   table_map = []
 
-        String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String        docker = "broadinstitute/viral-ngs:3.0.31-core"
         Int           disk_size = 50
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         lab_highlight_loc: {
           description: "This option copies the 'originating_lab' and 'submitting_lab' columns to new ones including a prefix, but only if they match certain criteria. The value of this string must be of the form prefix;col_header=value:col_header=value. For example, 'MA;country=USA:division=Massachusetts' will copy the originating_lab and submitting_lab columns to MA_originating_lab and MA_submitting_lab, but only for those rows where country=USA and division=Massachusetts."
@@ -424,6 +436,7 @@ task derived_cols {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "1 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} HDD"
@@ -471,6 +484,7 @@ task filter_segments {
     >>>
     runtime {
         docker: "python:slim"
+        noAddress: true
         memory: "~{machine_mem_gb} GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -816,6 +830,11 @@ task filter_subsample_sequences {
         String         docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int            disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         sequences_fasta: {
           description: "Set of sequences (unaligned fasta or aligned fasta -- one sequence per genome) or variants (vcf format) to subsample using augur filter.",
@@ -870,6 +889,7 @@ task filter_subsample_sequences {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "15 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -898,9 +918,14 @@ task filter_sequences_to_list {
 
         String       out_fname = sub(sub(basename(sequences, ".zst"), ".vcf", ".filtered.vcf"), ".fasta$", ".filtered.fasta")
         # Prior docker image: "nextstrain/base:build-20240318T173028Z"
-        String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String       docker = "broadinstitute/viral-ngs:3.0.31-core"
         Int          disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         sequences: {
           description: "Set of sequences (unaligned fasta or aligned fasta -- one sequence per genome) or variants (vcf format) to subsample using augur filter.",
@@ -967,6 +992,7 @@ task filter_sequences_to_list {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "7 GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -998,11 +1024,15 @@ task mafft_one_chr {
         Boolean  large = false
         Boolean  memsavetree = false
 
-        String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+        String   docker = "broadinstitute/viral-ngs:3.0.31-phylo"
         Int      mem_size = 500
         Int      cpus = 64
         Int      disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     Boolean  keep_length_actual = select_first([keep_length, defined(ref_fasta)])
     command <<<
@@ -1059,6 +1089,7 @@ task mafft_one_chr {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{mem_size} GB"
         cpu :   cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1087,11 +1118,16 @@ task mafft_one_chr_chunked {
         Int      batch_chunk_size = 2000
         Int      threads_per_job = 2
 
-        String   docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+        String   docker = "broadinstitute/viral-ngs:3.0.31-phylo"
         Int      mem_size = 32
         Int      cpus = 64
         Int      disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     command <<<
         set -e
 
@@ -1166,6 +1202,7 @@ task mafft_one_chr_chunked {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{mem_size} GB"
         cpu :   cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1199,6 +1236,11 @@ task augur_mafft_align {
         Int     mem_size = 180
         Int     cpus = 64
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     command <<<
         set -e
         augur version > VERSION
@@ -1216,6 +1258,7 @@ task augur_mafft_align {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{mem_size} GB"
         cpu :   cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1239,6 +1282,10 @@ task snp_sites {
         String  docker = "quay.io/biocontainers/snp-sites:2.5.1--h577a1d6_7"
         Int     disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(msa_fasta, ".fasta")
     command <<<
         snp-sites -V > VERSION
@@ -1246,6 +1293,7 @@ task snp_sites {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "31 GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -1270,6 +1318,11 @@ task augur_mask_sites {
         String docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int    disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         sequences: {
           description: "Set of alignments (fasta format) or variants (vcf format) to mask.",
@@ -1294,6 +1347,7 @@ task augur_mask_sites {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "3 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1328,6 +1382,11 @@ task draft_augur_tree {
         String  docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int     disk_size = 1250
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         msa_or_vcf: {
           description: "Set of alignments (fasta format) or variants (vcf format) to construct a tree from using augur tree (iqTree).",
@@ -1367,6 +1426,7 @@ task draft_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -1413,6 +1473,11 @@ task refine_augur_tree {
         Int      disk_size = 750
         Int      machine_mem_gb = 75
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         msa_or_vcf: {
           description: "Set of alignments (fasta format) or variants (vcf format) to use to guide Treetime.",
@@ -1451,6 +1516,7 @@ task refine_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -1485,6 +1551,10 @@ task ancestral_traits {
         String        docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int           disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(tree, '.nwk')
     command <<<
         set -e
@@ -1503,6 +1573,7 @@ task ancestral_traits {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1538,6 +1609,11 @@ task ancestral_tree {
         String   docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int      disk_size = 300
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         msa_or_vcf: {
           description: "Set of alignments (fasta format) or variants (vcf format) to use to guide Treetime.",
@@ -1566,6 +1642,7 @@ task ancestral_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "50 GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1599,6 +1676,10 @@ task translate_augur_tree {
         String docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int    disk_size = 300
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(tree, '.nwk')
     command <<<
         set -e
@@ -1614,6 +1695,7 @@ task translate_augur_tree {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
@@ -1656,6 +1738,11 @@ task tip_frequencies {
         String   out_basename = basename(tree, '.nwk')
         Int      disk_size = 200
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     command <<<
         set -e
         augur version > VERSION
@@ -1684,6 +1771,7 @@ task tip_frequencies {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"
@@ -1714,6 +1802,10 @@ task assign_clades_to_nodes {
         String docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int    disk_size = 300
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_basename = basename(basename(tree_nwk, ".nwk"), "_timetree")
     command <<<
         set -e
@@ -1728,6 +1820,7 @@ task assign_clades_to_nodes {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
@@ -1758,6 +1851,10 @@ task augur_import_beast {
         String  docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int     disk_size = 150
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String tree_basename = basename(beast_mcc_tree, ".tree")
     command <<<
         set -e
@@ -1776,6 +1873,7 @@ task augur_import_beast {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu :   2
         disks: "local-disk ~{disk_size} HDD"
@@ -1818,6 +1916,10 @@ task export_auspice_json {
         String docker = "docker.io/nextstrain/base:build-20260819T223854Z"
         Int    disk_size = 300
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     
     command <<<
         set -e -o pipefail
@@ -1878,6 +1980,7 @@ task export_auspice_json {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu :   4
         disks: "local-disk ~{disk_size} HDD"

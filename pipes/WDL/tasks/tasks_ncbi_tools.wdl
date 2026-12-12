@@ -361,6 +361,10 @@ task sra_tsv_to_xml {
 
         String   docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     Int disk_size = 50
     command <<<
         set -e
@@ -387,6 +391,7 @@ task sra_tsv_to_xml {
         disk: "~{disk_size} GB" # TES
         dx_instance_type: "mem2_ssd1_v2_x2"
         docker:  docker
+        noAddress: no_address
     }
 }
 
@@ -397,6 +402,10 @@ task biosample_submit_tsv_to_xml {
 
         String   docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     Int disk_size = 50
     meta {
         description: "This converts a web portal submission TSV for NCBI BioSample into an ftp-appropriate XML submission for NCBI BioSample. It does not connect to NCBI, and does not submit or fetch any data."
@@ -423,6 +432,7 @@ task biosample_submit_tsv_to_xml {
         disk: "~{disk_size} GB" # TES
         dx_instance_type: "mem2_ssd1_v2_x2"
         docker:  docker
+        noAddress: no_address
     }
 }
 
@@ -434,6 +444,10 @@ task biosample_submit_tsv_ftp_upload {
 
         String   docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String base=basename(meta_submit_tsv, '.tsv')
     Int disk_size = 100    
     meta {
@@ -463,6 +477,7 @@ task biosample_submit_tsv_ftp_upload {
         disk: "~{disk_size} GB" # TES
         dx_instance_type: "mem2_ssd1_v2_x2"
         docker:  docker
+        noAddress: no_address
         maxRetries: 0
     }
 }
@@ -474,6 +489,10 @@ task biosample_xml_response_to_tsv {
 
         String   docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     String out_name = "~{basename(meta_submit_tsv, '.tsv')}-attributes.tsv"
     Int disk_size = 100
     meta {
@@ -501,6 +520,7 @@ task biosample_xml_response_to_tsv {
         disk: "~{disk_size} GB" # TES
         dx_instance_type: "mem2_ssd1_v2_x2"
         docker:  docker
+        noAddress: no_address
     }
 }
 
@@ -590,6 +610,7 @@ task group_sra_bams_by_biosample {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

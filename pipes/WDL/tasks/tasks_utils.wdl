@@ -15,6 +15,7 @@ task concatenate {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    cpus
         disks: "local-disk ~{disk_size} HDD"
@@ -51,8 +52,12 @@ task unpack_archive_to_bucket_path {
         # execution and resource requirements
         Int    disk_size      = ceil(3.0 * size(input_archive_files[0], "GB")) + 50
         Int    machine_mem_gb = 8
-        String docker         = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String docker         = "broadinstitute/viral-ngs:3.0.31-core"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     parameter_meta {
         # data I/O inputs
@@ -235,6 +240,7 @@ task unpack_archive_to_bucket_path {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    16
         disks: "local-disk ~{disk_size} LOCAL"
@@ -323,7 +329,8 @@ task zcat {
         { if [ -f /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.peak ]; then cat /sys/fs/cgroup/memory/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes; else echo "0"; fi } > MEM_BYTES
     >>>
     runtime {
-        docker: "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        docker: "broadinstitute/viral-ngs:3.0.31-core"
+        noAddress: true
         memory: "1 GB"
         cpu:    cpus
         disks: "local-disk ~{disk_size} LOCAL"
@@ -371,6 +378,7 @@ task sed {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -402,7 +410,8 @@ task tar_extract {
         tar -xv "${TAR_OPTS[@]}" -f "~{tar_file}"
     >>>
     runtime {
-        docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+        docker: "broadinstitute/viral-ngs:3.0.31-baseimage"
+        noAddress: true
         memory: "2 GB"
         cpu:    2
         disks: "local-disk ~{disk_size} HDD"
@@ -575,7 +584,7 @@ task download_from_url {
         printf "Downloaded file size (bytes): " && stat --format=%s  "~{download_subdir_local}/${downloaded_file_name}" | tee SIZE_OF_DOWNLOADED_FILE_BYTES
     >>>
     runtime {
-        docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+        docker: "broadinstitute/viral-ngs:3.0.31-baseimage"
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -643,6 +652,7 @@ task fasta_to_ids {
     >>>
     runtime {
         docker: "ubuntu"
+        noAddress: true
         memory: "1 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -667,6 +677,7 @@ task md5sum {
   }
   runtime {
     docker: "ubuntu"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -701,6 +712,7 @@ task json_dict_to_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -741,6 +753,7 @@ task fetch_row_from_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
       disks: "local-disk ~{disk_size} HDD"
@@ -781,6 +794,7 @@ task fetch_col_from_tsv {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -911,7 +925,8 @@ task tsv_join {
   runtime {
     memory: "~{machine_mem_gb} GB"
     cpu: 4
-    docker: "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    docker: "broadinstitute/viral-ngs:3.0.31-core"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x4"
@@ -947,6 +962,7 @@ task tsv_to_csv {
     memory: "2 GB"
     cpu: 1
     docker: "python:slim"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -964,6 +980,10 @@ task tsv_drop_cols {
         String        out_filename = basename(in_tsv, '.tsv') + ".drop.tsv"
         String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     Int disk_size = 50
     command <<<
         set -e
@@ -979,6 +999,7 @@ task tsv_drop_cols {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} HDD"
@@ -995,8 +1016,12 @@ task tsv_stack {
   input {
     Array[File]+ input_tsvs
     String       out_basename
-    String       docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String       docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   Int disk_size = 50
 
@@ -1015,6 +1040,7 @@ task tsv_stack {
     memory: "1 GB"
     cpu: 1
     docker: docker
+    noAddress: no_address
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1043,6 +1069,7 @@ task cat_except_headers {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1063,6 +1090,7 @@ task make_empty_file {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1085,6 +1113,7 @@ task rename_file {
     memory: "2 GB"
     cpu: 2
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1104,6 +1133,7 @@ task raise {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks:  "local-disk 30 HDD"
     disk: "30 GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1133,6 +1163,7 @@ task unique_strings {
     memory: "1 GB"
     cpu: 1
     docker: "python:slim"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1154,6 +1185,7 @@ task unique_arrays {
     memory: "1 GB"
     cpu: 1
     docker: "ubuntu"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1178,7 +1210,8 @@ task today {
   runtime {
     memory: "1 GB"
     cpu: 1
-    docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    docker: "broadinstitute/viral-ngs:3.0.31-baseimage"
+    noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"
@@ -1217,7 +1250,7 @@ task s3_copy {
     Array[String] out_uris = read_lines("OUT_URIS")
   }
   runtime {
-    docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    docker: "broadinstitute/viral-ngs:3.0.31-baseimage"
     memory: "2 GB"
     cpu: cpus
     disks: "local-disk ~{disk_gb} SSD"
@@ -1246,6 +1279,7 @@ task string_split {
   }
   runtime {
     docker: "python:slim"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
     disks: "local-disk 50 SSD"
@@ -1261,9 +1295,14 @@ task filter_sequences_by_length {
         File   sequences_fasta
         Int    min_non_N = 1
 
-        String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String docker = "broadinstitute/viral-ngs:3.0.31-core"
         Int    disk_size = 750
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         sequences_fasta: {
           description: "Set of sequences in fasta format",
@@ -1300,6 +1339,7 @@ task filter_sequences_by_length {
     >>>
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "1 GB"
         cpu :   1
         disks: "local-disk ~{disk_size} HDD"
@@ -1334,6 +1374,7 @@ task pair_files_by_basename {
     memory: "1 GB"
     cpu: 2
     docker: "ubuntu"
+    noAddress: true
     disks:  "local-disk ~{disk_gb} HDD"
     disk: "~{disk_gb} GB" # TES
     dx_instance_type: "mem1_ssd1_v2_x2"

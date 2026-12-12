@@ -35,6 +35,10 @@ task polyphonia_detect_cross_contamination {
     String       docker = "quay.io/broadinstitute/polyphonia:latest"
   }
 
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   Int disk_size = 100
 
   parameter_meta {
@@ -121,6 +125,7 @@ task polyphonia_detect_cross_contamination {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     cpu:    4
     memory: "13 GB"
     disks: "local-disk ~{disk_size} HDD"
@@ -138,8 +143,12 @@ task lofreq {
     Int       cpu = 4
 
     String    out_basename = basename(aligned_bam, '.bam')
-    String    docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String    docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   Int disk_size = ceil(5 * size(aligned_bam, "GB") + 50)
   command <<<
     set -e -o pipefail
@@ -201,6 +210,7 @@ task lofreq {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     cpu:    cpu
     memory: "7 GB"
     disks: "local-disk ~{disk_size} SSD"
@@ -220,10 +230,14 @@ task isnvs_per_sample {
     Boolean removeDoublyMappedReads = true
 
     Int?    machine_mem_gb
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-phylo"
 
     String  sample_name = basename(basename(basename(mapped_bam, ".bam"), ".all"), ".mapped")
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
   
 
   command <<<
@@ -244,6 +258,7 @@ task isnvs_per_sample {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{select_first([machine_mem_gb, 7])} GB"
     dx_instance_type: "mem1_ssd1_v2_x8"
   }
@@ -262,7 +277,7 @@ task isnvs_vcf {
     Boolean        naiveFilter = false
 
     Int?           machine_mem_gb
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String         docker = "broadinstitute/viral-ngs:3.0.31-phylo"
   }
 
   parameter_meta {
@@ -335,7 +350,7 @@ task annotate_vcf_snpeff {
     String?        emailAddress
 
     Int?           machine_mem_gb
-    String         docker = "quay.io/broadinstitute/viral-ngs:3.0.30-phylo"
+    String         docker = "broadinstitute/viral-ngs:3.0.31-phylo"
 
     String         output_basename = basename(basename(in_vcf, ".gz"), ".vcf")
   }

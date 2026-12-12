@@ -24,7 +24,8 @@ task gcs_copy {
     File logs = stdout()
   }
   runtime {
-    docker: "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    docker: "broadinstitute/viral-ngs:3.0.31-baseimage"
+    noAddress: true
     memory: "1 GB"
     cpu: 1
   }
@@ -32,7 +33,7 @@ task gcs_copy {
 
 task check_terra_env {
   input {
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    String docker = "broadinstitute/viral-ngs:3.0.31-baseimage"
   }
   meta {
     description: "task for inspection of backend to determine whether the task is running on Terra and/or GCP"
@@ -329,7 +330,7 @@ task upload_entities_tsv {
     String        terra_project
     File          tsv_file
 
-    String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    String        docker = "broadinstitute/viral-ngs:3.0.31-baseimage"
   }
   meta {
     volatile: true
@@ -372,8 +373,12 @@ task merge_entities_tsvs {
     String?       entity_table_name
 
     Int           machine_mem_gb = 4
-    String        docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    String        docker = "broadinstitute/viral-ngs:3.0.31-baseimage"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
   parameter_meta {
     input_tsvs: {
@@ -652,6 +657,7 @@ task merge_entities_tsvs {
 
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "~{machine_mem_gb} GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"
@@ -667,7 +673,7 @@ task download_entities_tsv {
     String  outname = "~{terra_project}-~{workspace_name}-~{table_name}.tsv"
     String? nop_input_string # this does absolutely nothing, except that it allows an optional mechanism for you to block execution of this step upon the completion of another task in your workflow
 
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-baseimage"
   }
 
   meta {
@@ -738,7 +744,7 @@ task create_or_update_sample_tables {
     String  sample_table_name  = "sample"
     String  library_table_name = "library"
 
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-core"
   }
 
   meta {
@@ -917,8 +923,13 @@ task find_illumina_files_in_directory {
     String? fastq_dir
     Int?    lane
     Boolean include_undetermined = false
-    String  docker = "quay.io/broadinstitute/viral-ngs:3.0.30-baseimage"
+    String  docker = "broadinstitute/viral-ngs:3.0.31-baseimage"
   }
+
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
   parameter_meta {
     illumina_dir: {
       description: "GCS bucket path to Illumina run directory (e.g., gs://bucket/path/to/run)",
@@ -1212,6 +1223,7 @@ task find_illumina_files_in_directory {
   }
   runtime {
     docker: docker
+    noAddress: no_address
     memory: "3.75 GB"
     cpu: 1
     disks: "local-disk ~{disk_size} HDD"

@@ -15,8 +15,12 @@ task trim_rmdup_subsamp {
         Int cpu            = 16
         Int disk_size_gb   = 100 
 
-        String docker      = "quay.io/broadinstitute/viral-ngs:3.0.30-core"
+        String docker      = "broadinstitute/viral-ngs:3.0.31-core"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     parameter_meta {
         inBam: {
@@ -52,6 +56,7 @@ task trim_rmdup_subsamp {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} LOCAL"
@@ -75,8 +80,13 @@ task lca_megablast {
         Int     cpu            = 16
         Int     disk_size_gb   = 300
 
-        String  docker         = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+        String  docker         = "broadinstitute/viral-ngs:3.0.31-classify"
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+
     parameter_meta {
         trimmed_fasta: {
             description: "Input sequence FASTA file with clean bam reads.",
@@ -149,6 +159,7 @@ task lca_megablast {
 
     runtime {
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} HDD"
@@ -180,6 +191,10 @@ task ChunkBlastHits {
 
         String  docker            = "quay.io/broadinstitute/viral-classify:fn_blast" #skip-global-version-pin
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
 
     String fasta_basename     = basename(inFasta, ".fasta")
     String blast_hits_output = "~{fasta_basename}_new_output.txt"
@@ -228,6 +243,7 @@ task ChunkBlastHits {
 
     runtime {
         docker: docker
+        noAddress: no_address
         cpu:    cpu
         memory: "~{machine_mem_gb} GB"
         disks: "local-disk ~{disk_size_gb} LOCAL"
@@ -267,6 +283,10 @@ task blastoff {
         String  docker          = "quay.io/broadinstitute/viral-classify:fn_blast" #skip-global-version-pin
 
     }
+
+    # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+    # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+    Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
     
     #setting current working directory as logging outputs
     String log_dir_final = select_first([log_dir, "."])
@@ -401,6 +421,7 @@ task blastoff {
 
     runtime{
         docker: docker
+        noAddress: no_address
         memory: "~{machine_mem_gb} GB"
         cpu:    cpu
         disks: "local-disk ~{disk_size_gb} HDD"
