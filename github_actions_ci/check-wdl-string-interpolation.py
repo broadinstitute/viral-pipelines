@@ -30,8 +30,9 @@ bash does not expand $(...) in them either.
 This check walks every task with miniwdl's parser and reports each command
 placeholder whose rendered text comes from a String, Array[String] or Map
 value, in any quoting context. It also counts a File declared from a String
-expression (File out = "~{name}.tsv": its path is the String's text) and any
-read_*() call, which pastes file contents. Exempt: references that only reach
+expression (File out = "~{name}.tsv": its path is the String's text) or from
+read_*() (File f = read_string(fofn)), including such paths held in a Pair,
+Map or struct, and any read_*() call, which pastes file contents. Exempt: references that only reach
 the output through write_*() (which renders a file path), defined(), length()
 or size().
 
@@ -98,6 +99,12 @@ def is_pathy(t):
         return True
     if isinstance(t, WDL.Type.Array):
         return is_pathy(t.item_type)
+    if isinstance(t, WDL.Type.Map):
+        return is_pathy(t.item_type[0]) or is_pathy(t.item_type[1])
+    if isinstance(t, WDL.Type.Pair):
+        return is_pathy(t.left_type) or is_pathy(t.right_type)
+    if isinstance(t, WDL.Type.StructInstance) and t.members:
+        return any(is_pathy(m) for m in t.members.values())
     return False
 
 
@@ -157,14 +164,15 @@ def quote_context(before):
 def scan_task(relpath, task):
     decls = list(task.inputs or []) + list(task.postinputs)
     stringy = {d.name for d in decls if is_stringy(d.type)}
-    # a File/Directory declared from a String expression (e.g. File out = "~{name}.tsv") is not
-    # localized: its path is the String's text, so treat it as a String too
+    # a File/Directory declared from a String expression (e.g. File out = "~{name}.tsv") or from
+    # file contents (e.g. File f = read_string(fofn)) is not localized: its path is that text, so
+    # treat it as a String too. Same for Pair/Map/struct values holding such paths.
     changed = True
     while changed:
         changed = False
         for d in decls:
             if d.name not in stringy and d.expr is not None and is_pathy(d.type) \
-                    and rendered_idents(d.expr) & stringy:
+                    and (rendered_idents(d.expr) & stringy or rendered_reads(d.expr)):
                 stringy.add(d.name)
                 changed = True
 

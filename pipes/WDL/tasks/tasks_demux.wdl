@@ -1156,12 +1156,18 @@ task demux_fastqs {
       FASTQ_R2="trimmed/$(basename "$FASTQ_R2")"
     fi
 
+    # sequencingCenter comes from run metadata: pass it through a file, never as script text
+    SEQ_CENTER_ARGS=()
+    if ~{defined(sequencingCenter)}; then
+      SEQ_CENTER_ARGS=(--sequencing_center "$(< "~{write_lines(select_all([sequencingCenter]))}")")
+    fi
+
     illumina splitcode_demux_fastqs \
       --fastq_r1 "$FASTQ_R1" \
       ${FASTQ_R2:+--fastq_r2 "$FASTQ_R2"} \
       --samplesheet "~{samplesheet}" \
       --runinfo "~{runinfo_xml}" \
-      ~{'--sequencing_center "' + sequencingCenter + '"'} \
+      "${SEQ_CENTER_ARGS[@]}" \
       ~{'--trim_r1_right_of_barcode ' + inner_barcode_trim_r1_right_of_barcode} \
       ~{'--predemux_trim_r1_3prime '  + inner_barcode_predemux_trim_r1_3prime} \
       ~{'--predemux_trim_r2_5prime '  + inner_barcode_predemux_trim_r2_5prime} \

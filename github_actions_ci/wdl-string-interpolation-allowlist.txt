@@ -22,7 +22,6 @@ pipes/WDL/tasks/tasks_assembly.wdl	skani_triangle	out_basename
 pipes/WDL/tasks/tasks_assembly.wdl	wgsim	coverage_string
 pipes/WDL/tasks/tasks_assembly.wdl	wgsim	out_basename
 pipes/WDL/tasks/tasks_demux.wdl	demux_fastqs	fastq_basename
-pipes/WDL/tasks/tasks_demux.wdl	demux_fastqs	sequencingCenter
 pipes/WDL/tasks/tasks_demux.wdl	get_illumina_run_metadata	sequencing_center
 pipes/WDL/tasks/tasks_demux.wdl	illumina_demux	barcode_columns_to_rev_comp
 pipes/WDL/tasks/tasks_demux.wdl	illumina_demux	default_revcomp_barcode_column

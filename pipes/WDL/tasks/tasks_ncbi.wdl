@@ -14,7 +14,8 @@ task download_fasta {
     # values pass through files, never spliced into this script, so they can't be parsed as code
     EMAIL_ADDRESS="$(< "~{write_lines([emailAddress])}")"
     OUT_PREFIX="$(< "~{write_lines([out_prefix])}")"
-    mapfile -t ACCESSIONS < "~{write_lines(accessions)}"
+    # trim each accession and drop blank ones (e.g. from a trailing ':' when split upstream)
+    mapfile -t ACCESSIONS < <(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "~{write_lines(accessions)}" | grep -v '^$' || true)
 
     ncbi --version | tee VERSION
     ncbi fetch_fastas \
@@ -112,7 +113,8 @@ task download_annotations {
     # values pass through files, never spliced into this script, so they can't be parsed as code
     EMAIL_ADDRESS="$(< "~{write_lines([emailAddress])}")"
     COMBINED_OUT_PREFIX="$(< "~{write_lines([combined_out_prefix])}")"
-    mapfile -t ACCESSIONS < "~{write_lines(accessions)}"
+    # trim each accession and drop blank ones (e.g. from a trailing ':' when split upstream)
+    mapfile -t ACCESSIONS < <(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "~{write_lines(accessions)}" | grep -v '^$' || true)
 
     ncbi --version | tee VERSION
     ncbi fetch_feature_tables \
@@ -1687,8 +1689,7 @@ task vadr {
     rmdir "$VADR_OUT"
 
     # package everything for output
-    # (./ prefix: GNU tar reads a name with a colon before any slash as a remote host:file)
-    tar -C "${OUT_BASENAME}" -czvf "./${OUT_BASENAME}.vadr.tar.gz" .
+    tar -C "${OUT_BASENAME}" -czvf "${OUT_BASENAME}.vadr.tar.gz" .
 
     # get the gene annotations (feature table)
     # the vadr.fail.tbl sometimes contains junk / invalid content that needs to be filtered out

@@ -200,6 +200,7 @@ task fetch_genbank_metadata {
 task biosample_tsv_filter_preexisting {
     input {
         File           meta_submit_tsv
+        String         email_address
 
         String         out_basename = "biosample_attributes"
         String         docker = "quay.io/broadinstitute/ncbi-tools:2.13.1"
@@ -223,8 +224,13 @@ task biosample_tsv_filter_preexisting {
         cat SAMPLES.txt | wc -l | tee COUNT_IN
 
         # fetch attributes file for anything already registered
+        # (isolate names are free text: read them as whole lines, never word-split or globbed)
+        mapfile -t SAMPLES < <(grep -v '^[[:space:]]*$' SAMPLES.txt || true)
+        EMAIL_ADDRESS="$(< "~{write_lines([email_address])}")"
+        OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
         /opt/docker/scripts/biosample-fetch_attributes.py \
-            $(cat SAMPLES.txt) "~{out_basename}"
+            --email "$EMAIL_ADDRESS" \
+            "${SAMPLES[@]}" "$OUT_BASENAME"
 
         # extract all the sample_name values from NCBI
         python3<<CODE
