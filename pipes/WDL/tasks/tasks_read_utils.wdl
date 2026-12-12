@@ -548,22 +548,43 @@ task FastqToUBAM {
 
       read_utils --version | tee VERSION
 
-      if [[ ! "~{platform_name}" =~ ^(CAPILLARY|DNBSEQ|ELEMENT|HELICOS|ILLUMINA|IONTORRENT|LS454|ONT|PACBIO|SINGULAR|SOLID|ULTIMA)$ ]]; then
+      # String inputs pass through files, never spliced into this script, so they can't be parsed as code
+      SAMPLE_NAME="$(< "~{write_lines([sample_name])}")"
+      LIBRARY_NAME="$(< "~{write_lines([library_name])}")"
+      PLATFORM_NAME="$(< "~{write_lines([platform_name])}")"
+
+      if [[ ! "$PLATFORM_NAME" =~ ^(CAPILLARY|DNBSEQ|ELEMENT|HELICOS|ILLUMINA|IONTORRENT|LS454|ONT|PACBIO|SINGULAR|SOLID|ULTIMA)$ ]]; then
         exit 1
       fi
+
+      PICARD_ARGS=()
+      # optional_arg KEY DEFINED FILE: pass KEY=<contents of FILE> if DEFINED is true (from WDL
+      # defined(); a file test cannot tell, since Cromwell writes write_lines([]) as a lone newline)
+      optional_arg () {
+        if [ "$2" = true ]; then
+          PICARD_ARGS+=("$1=$(< "$3")")
+        fi
+      }
+      optional_arg READ_GROUP_NAME   ~{defined(readgroup_name)} "~{write_lines(select_all([readgroup_name]))}"
+      optional_arg PLATFORM_UNIT     ~{defined(platform_unit)} "~{write_lines(select_all([platform_unit]))}"
+      optional_arg RUN_DATE          ~{defined(run_date)} "~{write_lines(select_all([run_date]))}"
+      optional_arg SEQUENCING_CENTER ~{defined(sequencing_center)} "~{write_lines(select_all([sequencing_center]))}"
+
+      # split additional_picard_options into arguments with xargs quoting rules,
+      # but without evaluating it
+      xargs -r printf '%s\n' < "~{write_lines(select_all([additional_picard_options]))}" > additional_picard_options.argv || exit 1
+      mapfile -t ADDITIONAL_PICARD_OPTIONS < additional_picard_options.argv
 
       picard -Xmx"$mem_in_mb"m \
         FastqToSam \
         FASTQ="~{fastq_1}" \
         ~{"FASTQ2=" + fastq_2} \
-        SAMPLE_NAME="~{sample_name}" \
-        LIBRARY_NAME="~{library_name}" \
-        OUTPUT="~{sample_name}".bam \
-        ~{"READ_GROUP_NAME=" + readgroup_name} \
-        ~{"PLATFORM_UNIT=" + platform_unit} \
-        ~{"RUN_DATE=" + run_date} \
-        ~{"PLATFORM=" + platform_name} \
-        ~{"SEQUENCING_CENTER=" + sequencing_center} ~{additional_picard_options}
+        SAMPLE_NAME="$SAMPLE_NAME" \
+        LIBRARY_NAME="$LIBRARY_NAME" \
+        OUTPUT="${SAMPLE_NAME}.bam" \
+        PLATFORM="$PLATFORM_NAME" \
+        "${PICARD_ARGS[@]}" \
+        "${ADDITIONAL_PICARD_OPTIONS[@]}"
   >>>
   runtime {
     docker: docker

@@ -590,7 +590,18 @@ task reconstructr {
     /opt/reconstructR/scripts/cp_and_decompress.sh "~{ref_fasta}" input_data/ref.fasta
     /opt/reconstructR/scripts/cp_and_decompress.sh "~{date_csv}" input_data/date.csv
     /opt/reconstructR/scripts/cp_and_decompress.sh "~{depth_csv}" input_data/depth.csv
-    /opt/reconstructR/scripts/mcp_and_decompress.sh "~{sep='" "' lofreq_vcfs}" input_data/vcf
+    # VCF paths pass through a file, never spliced into this script, so they can't be parsed as
+    # code (their names carry sample names, which come from BAM headers); this does the same as
+    # mcp_and_decompress.sh, which would word-split them
+    mapfile -t LOFREQ_VCFS < "~{write_lines(lofreq_vcfs)}"
+    for vcf in "${LOFREQ_VCFS[@]}"; do
+      [ -n "$vcf" ] || continue
+      case "$vcf" in
+        *.gz)  pigz -dc "$vcf" > "input_data/vcf/$(basename "$vcf" .gz)" ;;
+        *.zst) zstd -d "$vcf" -o "input_data/vcf/$(basename "$vcf" .zst)" ;;
+        *)     cp "$vcf" "input_data/vcf/$(basename "$vcf")" ;;
+      esac
+    done
 
     # run reconstructR
     R --no-save<<CODE

@@ -19,6 +19,7 @@ workflow sarscov2_biosample_load {
         File?  biosample_submit_tsv
         String bioproject
         File   ftp_config_js
+        String email_address # contact email for NCBI E-utilities queries
         String prod_test = "Production" # Production or Test
     }
 
@@ -41,6 +42,7 @@ workflow sarscov2_biosample_load {
     # see if anything already exists in NCBI
     call ncbi_tools.biosample_tsv_filter_preexisting {
         input:
+            email_address = email_address,
             meta_submit_tsv = meta_submit_tsv,
             out_basename = basename(meta_submit_tsv, '.tsv')
     }
