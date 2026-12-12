@@ -3,6 +3,7 @@ version 1.1
 import "../tasks/tasks_taxon_filter.wdl" as taxon_filter
 import "../tasks/tasks_read_utils.wdl" as read_utils
 import "../tasks/tasks_assembly.wdl" as assembly
+import "../tasks/tasks_metagenomics.wdl" as metagenomics
 import "../tasks/tasks_ncbi.wdl" as ncbi
 import "assemble_refbased.wdl" as assemble_refbased
 
@@ -25,6 +26,7 @@ workflow assemble_denovo {
     Array[File]  deplete_bwaDbs =[]
 
     File?        filter_to_taxon_db
+    File?        checkv_db_tar
     File         trim_clip_db
 
     Int          min_reads_for_rmdup    =  5000000
@@ -35,6 +37,10 @@ workflow assemble_denovo {
   }
 
   parameter_meta {
+    checkv_db_tar: {
+      description: "Optional CheckV database tarball (e.g. gs://pathogen-public-dbs/checkv/checkv-db-v1.5-diamond2.0.4.tar.zst). If provided, CheckV evaluates completeness and contamination of the de novo contigs; if omitted, CheckV is skipped.",
+      patterns: ["*.tar.gz", "*.tar.lz4", "*.tar.bz2", "*.tar.zst"]
+    }
     reads_unmapped_bams: { description: "unaligned reads in BAM format", patterns: ["*.bam"] }
     deplete_bmtaggerDbs: {
        description: "Optional list of databases to use for bmtagger-based depletion. Sequences in fasta format will be indexed on the fly, pre-bmtagger-indexed databases may be provided as tarballs.",
@@ -132,6 +138,14 @@ workflow assemble_denovo {
       sample_name        = out_basename
   }
 
+  if (defined(checkv_db_tar)) {
+    call metagenomics.checkv {
+      input:
+        contigs_fasta = assemble.contigs_fasta,
+        checkv_db_tar = select_first([checkv_db_tar])
+    }
+  }
+
   call assembly.scaffold {
     input:
       contigs_fasta           = assemble.contigs_fasta,
@@ -173,6 +187,16 @@ workflow assemble_denovo {
     Int     read_counts_assembly_input            = bbnorm_bam.bbnorm_read_count_post
     
     File    contigs_fasta                         = assemble.contigs_fasta
+    File?   checkv_quality_summary                = checkv.checkv_quality_summary
+    File?   checkv_completeness                   = checkv.checkv_completeness
+    Int?    checkv_num_contigs_hq                 = checkv.checkv_num_contigs_hq
+    Int?    checkv_num_contigs_mq                 = checkv.checkv_num_contigs_mq
+    Int?    checkv_bp_mq                          = checkv.checkv_bp_mq
+    Float?  checkv_max_completeness               = checkv.checkv_max_completeness
+    String? checkv_best_contig                    = checkv.checkv_best_contig
+    String? checkv_best_method                    = checkv.checkv_best_method
+    String? checkv_best_top_hit                   = checkv.checkv_best_top_hit
+    String? checkv_best_top_hit_taxon             = checkv.checkv_best_top_hit_taxon
     File    subsampBam                            = assemble.subsampBam
     Int     subsample_read_count                  = assemble.subsample_read_count
     

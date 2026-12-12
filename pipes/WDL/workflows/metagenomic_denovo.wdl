@@ -39,6 +39,7 @@ workflow metagenomic_denovo {
 
     File?         filter_to_taxon_db
     File?         spikein_db
+    File?         checkv_db_tar
 
     File          trim_clip_db
 
@@ -47,6 +48,10 @@ workflow metagenomic_denovo {
   }
 
   parameter_meta {
+    checkv_db_tar: {
+      description: "Optional CheckV database tarball (e.g. gs://pathogen-public-dbs/checkv/checkv-db-v1.5-diamond2.0.4.tar.zst). If provided, CheckV evaluates completeness and contamination of the de novo contigs; if omitted, CheckV is skipped.",
+      patterns: ["*.tar.gz", "*.tar.lz4", "*.tar.bz2", "*.tar.zst"]
+    }
     fastq_1: { description: "Unaligned read1 file in fastq format", patterns: ["*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz"] }
     fastq_2: { description: "Unaligned read2 file in fastq format. This should be empty for single-end read conversion and required for paired-end reads. If provided, it must match fastq_1 in length and order.", patterns: ["*.fastq", "*.fastq.gz", "*.fq", "*.fq.gz"] }
     sample_name: { description: "Sample name. This is required and will populate the 'SM' read group value and will be used as the output filename (must be filename-friendly)." }
@@ -194,6 +199,14 @@ workflow metagenomic_denovo {
       sample_name        = sample_name
   }
 
+  if (defined(checkv_db_tar)) {
+    call metagenomics.checkv {
+      input:
+        contigs_fasta = assemble.contigs_fasta,
+        checkv_db_tar = select_first([checkv_db_tar])
+    }
+  }
+
   # scaffold contigs to one or more ref genomes and impute with reference
   call assembly.scaffold {
     input:
@@ -240,6 +253,16 @@ workflow metagenomic_denovo {
     File    taxfilt_fastqc                        = fastqc_taxfilt.fastqc_html
 
     File    contigs_fasta                         = assemble.contigs_fasta
+    File?   checkv_quality_summary                = checkv.checkv_quality_summary
+    File?   checkv_completeness                   = checkv.checkv_completeness
+    Int?    checkv_num_contigs_hq                 = checkv.checkv_num_contigs_hq
+    Int?    checkv_num_contigs_mq                 = checkv.checkv_num_contigs_mq
+    Int?    checkv_bp_mq                          = checkv.checkv_bp_mq
+    Float?  checkv_max_completeness               = checkv.checkv_max_completeness
+    String? checkv_best_contig                    = checkv.checkv_best_contig
+    String? checkv_best_method                    = checkv.checkv_best_method
+    String? checkv_best_top_hit                   = checkv.checkv_best_top_hit
+    String? checkv_best_top_hit_taxon             = checkv.checkv_best_top_hit_taxon
     File    scaffold_fasta                        = scaffold.scaffold_fasta
     File    intermediate_scaffold_fasta           = scaffold.intermediate_scaffold_fasta
     File    intermediate_gapfill_fasta            = scaffold.intermediate_gapfill_fasta

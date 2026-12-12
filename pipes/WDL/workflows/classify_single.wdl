@@ -21,6 +21,7 @@ workflow classify_single {
         File ncbi_taxdump_tgz
 
         File? spikein_db
+        File? checkv_db_tar
         File trim_clip_db
 
         File kraken2_db_tgz
@@ -36,6 +37,10 @@ workflow classify_single {
     }
 
     parameter_meta {
+        checkv_db_tar: {
+            description: "Optional CheckV database tarball (e.g. gs://pathogen-public-dbs/checkv/checkv-db-v1.5-diamond2.0.4.tar.zst). If provided, CheckV evaluates completeness and contamination of the de novo contigs; if omitted, CheckV is skipped.",
+            patterns: ["*.tar.gz", "*.tar.lz4", "*.tar.bz2", "*.tar.zst"]
+        }
         reads_bams: {
           description: "Reads to classify. May be unmapped or mapped or both, paired-end or single-end. Multiple input files will be merged first.",
           patterns: ["*.bam"]
@@ -123,6 +128,15 @@ workflow classify_single {
             trim_clip_db       = trim_clip_db,
             always_succeed     = true
     }
+
+    if (defined(checkv_db_tar)) {
+        call metagenomics.checkv {
+            input:
+                contigs_fasta = spades.contigs_fasta,
+                checkv_db_tar = select_first([checkv_db_tar])
+        }
+    }
+
     call metagenomics.report_primary_kraken_taxa {
         input:
             kraken_summary_report = kraken2.kraken2_summary_report
@@ -171,6 +185,16 @@ workflow classify_single {
         File   reads_acellular_ubam            = filter_acellular.bam_filtered_to_taxa
         File   reads_assembly_input_ubam       = bbnorm_bam.bbnorm_bam
         File   contigs_fasta                   = spades.contigs_fasta
+        File?  checkv_quality_summary          = checkv.checkv_quality_summary
+        File?  checkv_completeness             = checkv.checkv_completeness
+        Int?   checkv_num_contigs_hq           = checkv.checkv_num_contigs_hq
+        Int?   checkv_num_contigs_mq           = checkv.checkv_num_contigs_mq
+        Int?   checkv_bp_mq                    = checkv.checkv_bp_mq
+        Float? checkv_max_completeness         = checkv.checkv_max_completeness
+        String? checkv_best_contig             = checkv.checkv_best_contig
+        String? checkv_best_method             = checkv.checkv_best_method
+        String? checkv_best_top_hit            = checkv.checkv_best_top_hit
+        String? checkv_best_top_hit_taxon      = checkv.checkv_best_top_hit_taxon
 
         Int    read_counts_raw                 = deplete.classified_taxonomic_filter_read_count_pre
         Int    read_counts_dehosted            = deplete.classified_taxonomic_filter_read_count_post
