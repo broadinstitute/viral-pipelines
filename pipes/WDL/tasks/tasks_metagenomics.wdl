@@ -1008,7 +1008,7 @@ task checkv {
     Int    machine_mem_gb = 8
     Int    cpu = 4
     Int    disk_size = 50
-    String docker = "quay.io/broadinstitute/viral-ngs:3.0.30-classify"
+    String docker = "broadinstitute/viral-ngs:3.0.31-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
