@@ -987,16 +987,16 @@ task checkv {
       description: "Highest CheckV completeness (%) of any contig; 0 if no contig has an estimate."
     }
     checkv_best_contig: {
-      description: "ID of the contig with the best CheckV estimate (ranked by quality tier, then completeness, then length); empty if no contig has an estimate."
+      description: "ID of the contig with the best CheckV estimate (ranked by quality tier, then completeness, then length); empty if no contig has an estimate. The checkv_best_* outputs describe this one contig only: other viruses in a co-infection appear only in checkv_quality_summary."
     }
     checkv_best_method: {
-      description: "completeness_method of the best contig, e.g. 'AAI-based (high-confidence)' or 'HMM-based (lower-bound)'."
+      description: "completeness_method of the best contig: 'AAI-based (high-confidence)', 'AAI-based (medium-confidence)', 'HMM-based (lower-bound)', or for contigs CheckV calls complete 'DTR (high-confidence)', 'ITR (...)' or 'Provirus (...)'."
     }
     checkv_best_top_hit: {
-      description: "CheckV database genome (aai_top_hit, e.g. CheckV-043177) that the best contig's AAI-based estimate came from; empty for HMM-based estimates. Look it up in the database's genome_db/checkv_info.tsv."
+      description: "CheckV database genome (aai_top_hit, e.g. CheckV-043177) that the best contig's AAI-based estimate came from; empty unless checkv_best_method is AAI-based. Look it up in the database's genome_db/checkv_info.tsv."
     }
     checkv_best_top_hit_taxon: {
-      description: "Most specific geNomad taxonomy rank of checkv_best_top_hit in the CheckV database (e.g. Orthomyxoviridae, Coronaviridae); empty if there is no AAI top hit."
+      description: "Most specific rank of the geNomad-predicted taxonomy that the CheckV database gives checkv_best_top_hit (e.g. Orthomyxoviridae, Coronaviridae). A hint only: it is a prediction for the reference genome, not for the contig, its rank varies (family to class), and it can be wrong (a rhinovirus C reference is labeled Patatavirales). Empty if checkv_best_top_hit is empty."
     }
   }
 
@@ -1011,10 +1011,16 @@ task checkv {
     OUT_BASENAME="$(< "~{write_lines([out_basename])}")"
     DB_DIR=$(mktemp -d --suffix _db)
 
-    read_utils extract_tarball \
-      "~{checkv_db_tar}" "$DB_DIR" \
-      --loglevel=DEBUG
-    du -hs "$DB_DIR"
+    # skip the (slow) database unpack when there are no contigs: the wrapper then only needs an existing db dir
+    N_CONTIGS=$(python3 -c 'import sys; from viral_ngs.core import file; print(file.fasta_length(sys.argv[1]))' "~{contigs_fasta}")
+    if [ "$N_CONTIGS" -gt 0 ]; then
+      read_utils extract_tarball \
+        "~{checkv_db_tar}" "$DB_DIR" \
+        --loglevel=DEBUG
+      du -hs "$DB_DIR"
+    else
+      echo "no contigs in input; skipping CheckV database extraction"
+    fi
 
     metagenomics --version | tee VERSION
 
@@ -1067,7 +1073,9 @@ task checkv {
         'MAX_COMPLETENESS': max((as_float(r['completeness']) for r in scored), default=0.0),
         'BEST_CONTIG': best['contig_id'] if best else '',
         'BEST_METHOD': na_to_empty(best['completeness_method']) if best else '',
-        'BEST_TOP_HIT': na_to_empty(top_hits.get(best['contig_id'])) if best else '',
+        # completeness.tsv lists aai_top_hit even when CheckV rejected the AAI match and fell back to HMM
+        'BEST_TOP_HIT': na_to_empty(top_hits.get(best['contig_id']))
+                        if best and best['completeness_method'].startswith('AAI-based') else '',
         'BEST_TOP_HIT_TAXON': '',
     }
     info_tsv = os.path.join(os.environ['DB_DIR'], 'genome_db', 'checkv_info.tsv')
