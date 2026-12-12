@@ -16,7 +16,7 @@ task assemble {
       
       Int?     machine_mem_gb
       Int?     cpu
-      String   docker = "broadinstitute/viral-ngs:3.0.31-assemble"
+      String   docker = "broadinstitute/viral-ngs:3.0.32-assemble"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -137,7 +137,7 @@ task select_references {
     Int?          skani_c
     Int?          skani_n
 
-    String        docker = "broadinstitute/viral-ngs:3.0.31-assemble"
+    String        docker = "broadinstitute/viral-ngs:3.0.32-assemble"
     Int           machine_mem_gb = 4
     Int           cpu = 2
     Int           disk_size = 100
@@ -241,7 +241,7 @@ task scaffold {
       Float?       scaffold_min_pct_contig_aligned
 
       Int?         machine_mem_gb
-      String       docker="broadinstitute/viral-ngs:3.0.31-assemble"
+      String       docker="broadinstitute/viral-ngs:3.0.32-assemble"
 
       # do this in multiple steps in case the input doesn't actually have "assembly1-x" in the name
       String       sample_name = basename(basename(contigs_fasta, ".fasta"), ".assembly1-spades")
@@ -498,7 +498,7 @@ task skani_triangle {
     Int     compression_factor = 10
     Int     min_aligned_frac = 15
 
-    String  docker = "broadinstitute/viral-ngs:3.0.31-assemble"
+    String  docker = "broadinstitute/viral-ngs:3.0.32-assemble"
     Int     machine_mem_gb = 8
     Int     cpu = 4
     Int     disk_size = 100
@@ -753,7 +753,7 @@ task align_reads {
 
     Int?     cpu
     Int?     machine_mem_gb
-    String   docker = "broadinstitute/viral-ngs:3.0.31-core"
+    String   docker = "broadinstitute/viral-ngs:3.0.32-core"
 
     String   sample_name = basename(basename(basename(reads_unmapped_bam, ".bam"), ".taxfilt"), ".clean")
   }
@@ -922,7 +922,7 @@ task refine_assembly_with_aligned_reads {
       Int?     max_coverage = 4000
 
       Int      machine_mem_gb = 8
-      String   docker = "broadinstitute/viral-ngs:3.0.31-assemble"
+      String   docker = "broadinstitute/viral-ngs:3.0.32-assemble"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -1069,7 +1069,7 @@ task run_discordance {
       Int    min_coverage = 4
 
       Int    machine_mem_gb = 4
-      String docker = "broadinstitute/viral-ngs:3.0.31-core"
+      String docker = "broadinstitute/viral-ngs:3.0.32-core"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -1322,7 +1322,7 @@ task wgsim {
         Int?   random_seed
 
         Int    machine_mem_gb = 7
-        String docker = "broadinstitute/viral-ngs:3.0.31-assemble"
+        String docker = "broadinstitute/viral-ngs:3.0.32-assemble"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

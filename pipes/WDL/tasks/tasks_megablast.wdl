@@ -15,7 +15,7 @@ task trim_rmdup_subsamp {
         Int cpu            = 16
         Int disk_size_gb   = 100 
 
-        String docker      = "broadinstitute/viral-ngs:3.0.31-core"
+        String docker      = "broadinstitute/viral-ngs:3.0.32-core"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -80,7 +80,7 @@ task lca_megablast {
         Int     cpu            = 16
         Int     disk_size_gb   = 300
 
-        String  docker         = "broadinstitute/viral-ngs:3.0.31-classify"
+        String  docker         = "broadinstitute/viral-ngs:3.0.32-classify"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
