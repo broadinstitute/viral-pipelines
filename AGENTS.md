@@ -95,6 +95,47 @@ There is no bulk-update script. `version-wdl-runtimes.sh` was removed in `a6c39b
 flavor suffixes during bulk rewrites. Pins that intentionally diverge from the global version are
 annotated with `#skip-global-version-pin` (see `tasks_metagenomics.wdl`, `tasks_megablast.wdl`).
 
+### Running tasks without external IPs (`noAddress`)
+
+On Terra, `noAddress: true` starts the task VM without an external IP. The VM can then reach only Google
+endpoints, through Private Google Access: GCS, Google container registries, and `mirror.gcr.io`. Terra
+rewrites Docker Hub images to `mirror.gcr.io`, so Docker Hub images still pull, but quay.io and ghcr.io
+images don't. Other engines ignore `noAddress`. Background and test results are in
+https://github.com/broadinstitute/viral-pipelines/pull/691.
+
+Every task whose `command` doesn't need the network gets a `noAddress` line right after `docker:` in
+`runtime`:
+
+- **`docker` is a task input:** add this private declaration right after the `input` block, copied
+  **byte-for-byte** from an existing task so a future change can be made with one `sed`, and set
+  `noAddress: no_address` in `runtime`:
+  ```wdl
+  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
+  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
+  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
+  ```
+  It's true for Docker Hub images (bare names or `docker.io/...`) and Google registries (`*gcr.io`,
+  `*-docker.pkg.dev`), and false for everything else. So it turns itself on when an image moves to Docker
+  Hub, and off when a caller overrides `docker` with a quay.io image.
+- **Don't put the `sub()` call directly in `runtime`.** womtool and Cromwell fail to import the file with
+  an unhandled `SubPosix` expression error. The private declaration is required.
+- **Offline only for some inputs:** put the condition first, as in
+  `Boolean no_address = (!update_dbs_now) && (sub(...) != docker)` (pangolin) or
+  `Boolean no_address = (defined(taxonomy_db_tgz) && length(standard_libraries) == 0) && (sub(...) != docker)`
+  (`build_kraken2_db`).
+- **Docker Hub image hardcoded in `runtime`** (e.g. `docker: "python:slim"`): `noAddress: true`.
+- **Non-Docker-Hub image hardcoded in `runtime`:** leave `noAddress` out.
+
+Never add `noAddress` to a task that needs the network. That includes:
+- NCBI/Entrez/SRA access, including viral-ngs `ncbi fetch_*`
+- snpEff annotation (`isnvs_vcf`, `annotate_vcf_snpeff`), which builds its database from GenBank records
+- Terra/Rawls API calls, gisaid uploads, and http/ftp/s3 downloads (`wget`, `curl`)
+- runtime `apt-get`/`pip`/`conda` installs
+- `nextclade dataset get`, `pangolin --update-data`, and `kraken2-build --download-*`
+
+Inputs to `noAddress` tasks must be `gs://` files. Terra doesn't support https File inputs, and `drs://`
+inputs haven't been tested.
+
 ## Git Practices
 
 - **Never amend commits that have already been pushed.** Create a new commit instead.
@@ -230,7 +271,7 @@ GitHub Actions (`.github/workflows/build.yml`) runs on all PRs and pushes:
 
 ## Docker Images
 
-All compute tasks run in Docker containers. The primary runtime images are multiflavored builds of `viral-ngs` accessed from `ghcr.io/broadinstitute/viral-ngs:{version}-{flavor}` (also mirrored to `quay.io`). Dockerfiles and build definitions live in `github.com/broadinstitute/viral-ngs`. Other images (ncbi-tools, py3-bio, etc.) are accessed from `quay.io/broadinstitute/{image-name}`.
+All compute tasks run in Docker containers. The primary runtime images are multiflavored builds of `viral-ngs` referenced in WDL by their Docker Hub name, `broadinstitute/viral-ngs:{version}-{flavor}` (no registry prefix, so Terra pulls them through `mirror.gcr.io` and `noAddress` applies); they are also published to `ghcr.io` and `quay.io`. Dockerfiles and build definitions live in `github.com/broadinstitute/viral-ngs`. Other images (ncbi-tools, py3-bio, etc.) are accessed from `quay.io/broadinstitute/{image-name}`.
 
 Flavored images include:
 - `viral-ngs:{version}-core` - Core bioinformatics tools
