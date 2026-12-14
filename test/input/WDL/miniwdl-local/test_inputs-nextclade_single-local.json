@@ -1,6 +1,1 @@
-{
-  "nextclade_single.taxid_to_nextclade_dataset_name.taxid": 2697049,
-  "nextclade_single.taxid_to_nextclade_dataset_name.taxdump_tgz": "test/input/taxdump-20231214.tar.gz",
-  "nextclade_single.taxid_to_nextclade_dataset_name.nextclade_by_taxid_tsv": "test/input/nextclade-by-taxid.tsv",
-  "nextclade_single.nextclade_one_sample.genome_fasta": "test/input/MA_MGH_00003.fasta"
-}
+../test_inputs-nextclade_single-local.json

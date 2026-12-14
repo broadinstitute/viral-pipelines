@@ -42,7 +42,7 @@ task taxid_to_nextclade_dataset_name {
                 # nextclade_datasets (newer tables): a "|"-delimited list of datasets, in output order.
                 # Blank or absent (older tables): just the single nextclade_dataset.
                 with open("nextclade_dataset_name.str", 'wt') as outf:
-                    outf.write((row.get('nextclade_datasets') or '').strip() or row['nextclade_dataset'])
+                    outf.write((row.get('nextclade_datasets') or '').strip() or row['nextclade_dataset'].strip())
                 break
         CODE
     >>>
@@ -107,6 +107,10 @@ task nextclade_one_sample {
             case "$DATASETS_STR" in
                 '|'*|*'|'|*'||'*)
                     echo "ERROR: empty dataset name in dataset_name list: $DATASETS_STR" >&2
+                    exit 1;;
+                *[[:space:]]*)
+                    # dataset names never contain whitespace; read -a would also stop at a newline
+                    echo "ERROR: whitespace in dataset_name list: $DATASETS_STR" >&2
                     exit 1;;
             esac
             IFS='|' read -r -a DATASETS <<< "$DATASETS_STR"
