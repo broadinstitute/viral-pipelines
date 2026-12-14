@@ -154,8 +154,6 @@ pipes/WDL/tasks/tasks_nextstrain.wdl	mafft_one_chr	basename
 pipes/WDL/tasks/tasks_nextstrain.wdl	mafft_one_chr_chunked	basename
 pipes/WDL/tasks/tasks_nextstrain.wdl	nextclade_many_samples	basename
 pipes/WDL/tasks/tasks_nextstrain.wdl	nextclade_many_samples	dataset_name
-pipes/WDL/tasks/tasks_nextstrain.wdl	nextclade_one_sample	basename
-pipes/WDL/tasks/tasks_nextstrain.wdl	nextclade_one_sample	dataset_name
 pipes/WDL/tasks/tasks_nextstrain.wdl	nextmeta_prep	out_name
 pipes/WDL/tasks/tasks_nextstrain.wdl	nextstrain_build_subsample	build_name
 pipes/WDL/tasks/tasks_nextstrain.wdl	nextstrain_build_subsample	nextstrain_ncov_repo_commit
