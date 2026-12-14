@@ -85,7 +85,7 @@ task nextclade_one_sample {
             description: "Nextclade JSON report, one per dataset, in dataset_name order."
         }
         auspice_json: {
-            description: "Auspice tree with this sample placed on it, one per dataset, in dataset_name order."
+            description: "Auspice tree with this sample placed on it, one per dataset, in dataset_name order. A dataset without a reference tree gets an empty {} placeholder, so position i is always dataset i."
         }
         nextclade_version: {
             description: "Nextclade version, plus dataset name and tag for a named dataset; one '|'-separated element per dataset."
@@ -116,7 +116,7 @@ task nextclade_one_sample {
             fi
         fi
 
-        # Run one dataset: $1 is its index, $2 its downloaded dataset directory (empty when
+        # Run one dataset: $1 is its index, $2 its downloaded dataset directory and $3 its name (empty when
         # the caller supplied the dataset files). Any caller-supplied files override the
         # dataset's own. The JSON reports go to the working directory as BASENAME.NN.nextclade.*,
         # where NN is the zero-padded index, so the output globs list them in dataset order.
@@ -137,6 +137,12 @@ task nextclade_one_sample {
                 --output-tsv  "out_$1/$BASENAME.nextclade.tsv" \
                 --output-tree "$BASENAME.$NN.nextclade.auspice.json" \
                 "~{genome_fasta}"
+            # Nextclade writes no tree for a dataset without a reference tree (e.g.
+            # nextstrain/flu/vic/pb1). Write a placeholder so auspice_json[i] stays dataset i.
+            if [ ! -f "$BASENAME.$NN.nextclade.auspice.json" ]; then
+                echo "WARNING: dataset $1 (${3:-caller-supplied files}) produced no tree; writing an empty {} placeholder" >&2
+                echo '{}' > "$BASENAME.$NN.nextclade.auspice.json"
+            fi
         }
 
         if [ "${#DATASETS[@]}" -eq 0 ]; then
@@ -146,7 +152,7 @@ task nextclade_one_sample {
             printf '%s\n' "${DATASETS[@]}" > DATASET_NAMES
             for i in "${!DATASETS[@]}"; do
                 nextclade dataset get --name="${DATASETS[$i]}" --output-dir="ds_$i"
-                run_nextclade "$i" "ds_$i"
+                run_nextclade "$i" "ds_$i" "${DATASETS[$i]}"
             done
         fi
 
