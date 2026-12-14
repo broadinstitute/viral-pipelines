@@ -79,7 +79,7 @@ task nextclade_one_sample {
             description: "Name of a Nextclade dataset to download and run (e.g. sars-cov-2), or a '|'-delimited list of them (e.g. flu_h1n1pdm_ha|flu_h1n1pdm_na). The list order sets the position of each dataset's results in every output. Elements may not be empty. If unset, supply root_sequence, auspice_reference_tree_json, gene_annotations_json and pathogen_json instead; that runs a single dataset. Those files may also be given with a single named dataset, to override its own files, but not with a list."
         }
         nextclade_tsv: {
-            description: "Nextclade TSV report, one per dataset, in dataset_name order."
+            description: "Nextclade TSV report for all datasets in one table: a leading nextclade_dataset column naming the dataset of each row, then the union of the datasets' columns (blank where a dataset lacks one). Only sequences a dataset could analyze are kept, e.g. just the HA segment for an HA dataset."
         }
         nextclade_json: {
             description: "Nextclade JSON report, one per dataset, in dataset_name order."
@@ -118,8 +118,9 @@ task nextclade_one_sample {
 
         # Run one dataset: $1 is its index, $2 its downloaded dataset directory (empty when
         # the caller supplied the dataset files). Any caller-supplied files override the
-        # dataset's own. Reports go to the working directory as BASENAME.NN.nextclade.*,
+        # dataset's own. The JSON reports go to the working directory as BASENAME.NN.nextclade.*,
         # where NN is the zero-padded index, so the output globs list them in dataset order.
+        # The per-dataset TSV stays in out_N; the merge below builds the TSV output.
         run_nextclade() {
             local NN DATASET_ARGS=()
             NN=$(printf '%02d' "$1")
@@ -133,20 +134,20 @@ task nextclade_one_sample {
                 --output-all="out_$1" \
                 --output-basename "$BASENAME" \
                 --output-json "$BASENAME.$NN.nextclade.json" \
-                --output-tsv  "$BASENAME.$NN.nextclade.tsv" \
+                --output-tsv  "out_$1/$BASENAME.nextclade.tsv" \
                 --output-tree "$BASENAME.$NN.nextclade.auspice.json" \
                 "~{genome_fasta}"
         }
 
         if [ "${#DATASETS[@]}" -eq 0 ]; then
             run_nextclade 0 ""
-            echo 1 > NUM_DATASETS
+            echo "" > DATASET_NAMES
         else
+            printf '%s\n' "${DATASETS[@]}" > DATASET_NAMES
             for i in "${!DATASETS[@]}"; do
                 nextclade dataset get --name="${DATASETS[$i]}" --output-dir="ds_$i"
                 run_nextclade "$i" "ds_$i"
             done
-            echo "${#DATASETS[@]}" > NUM_DATASETS
         fi
 
         python3 <<'CODE'
@@ -158,21 +159,31 @@ task nextclade_one_sample {
             ('aaSubstitutions', 'NEXTCLADE_AASUBS'),
             ('aaDeletions', 'NEXTCLADE_AADELS'),
             ('Nextclade_pango', 'NEXTCLADE_PANGO')]
-        with open('NUM_DATASETS', 'rt') as inf:
-            num_datasets = int(inf.read())
+        with open('DATASET_NAMES', 'rt') as inf:
+            dataset_names = [line.rstrip('\n') for line in inf]
 
         # one value per dataset for every output, so position i always means dataset i
         values = {fname: [] for k, fname in cols}
         values['VERSION'] = []
-        for i in range(num_datasets):
-            # the genome FASTA may hold several segments (one row each); keep the last
-            # non-empty value per column, which comes from the segment this dataset matched
+        merged_header = ['nextclade_dataset']
+        merged_rows = []
+        for i, dataset_name in enumerate(dataset_names):
+            # The genome FASTA may hold several segments, one row each. A segment this dataset
+            # cannot analyze (e.g. the NA segment for an HA dataset) gets a row with only
+            # seqName and errors filled in. Skip those, and keep the last non-empty value per
+            # column from the rest, which come from the segment(s) this dataset matched.
             out = {}
-            with codecs.open('{}.{:02d}.nextclade.tsv'.format(basename, i), 'r', encoding='utf-8') as inf:
-                for line in csv.DictReader(inf, delimiter='\t'):
+            with codecs.open(os.path.join('out_{}'.format(i), basename + '.nextclade.tsv'), 'r', encoding='utf-8') as inf:
+                reader = csv.DictReader(inf, delimiter='\t')
+                merged_header.extend(k for k in reader.fieldnames if k not in merged_header)
+                for line in reader:
+                    if line.get('errors'):
+                        continue
                     for k, fname in cols:
                         if line.get(k):
                             out[k] = line[k]
+                    line['nextclade_dataset'] = dataset_name
+                    merged_rows.append(line)
             for k, fname in cols:
                 values[fname].append(out.get(k, ''))
 
@@ -190,6 +201,13 @@ task nextclade_one_sample {
                     raise ValueError("{} value {!r} contains the '|' delimiter".format(fname, v))
             with codecs.open(fname, 'w', encoding='utf-8') as outf:
                 outf.write('|'.join(vals) + '\n')
+
+        # one TSV for all datasets: a leading nextclade_dataset column, then the union of
+        # the datasets' columns (blank where a dataset lacks one), and only the analyzed rows
+        with codecs.open(basename + '.nextclade.tsv', 'w', encoding='utf-8') as outf:
+            writer = csv.DictWriter(outf, merged_header, delimiter='\t', lineterminator='\n', restval='')
+            writer.writeheader()
+            writer.writerows(merged_rows)
         CODE
     >>>
     runtime {
@@ -204,7 +222,7 @@ task nextclade_one_sample {
         String      nextclade_version = read_string("VERSION")
         Array[File] nextclade_json    = glob("*.nextclade.json")
         Array[File] auspice_json      = glob("*.nextclade.auspice.json")
-        Array[File] nextclade_tsv     = glob("*.nextclade.tsv")
+        File        nextclade_tsv     = "~{basename}.nextclade.tsv"
         String      nextclade_clade   = read_string("NEXTCLADE_CLADE")
         String      nextclade_shortclade = read_string("NEXTCLADE_SHORTCLADE")
         String      nextclade_subclade = read_string("NEXTCLADE_SUBCLADE")
