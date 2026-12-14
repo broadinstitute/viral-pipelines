@@ -1,10 +1,13 @@
 version 1.1
 
 task taxid_to_nextclade_dataset_name {
+    meta {
+        description: "Look up the Nextclade dataset(s) for a taxid in a viral-references nextclade-by-taxid.tsv table. Emits the table's nextclade_datasets cell (a '|'-delimited list, for segmented viruses) if the table has that column and the cell is not blank, otherwise its nextclade_dataset cell. Emits an empty string if no row matches."
+    }
     input {
         Int     taxid
         File    taxdump_tgz
-        File    nextclade_by_taxid_tsv # "gs://pathogen-public-dbs/viral-references/typing/nextclade-by-taxid.tsv"
+        File    nextclade_by_taxid_tsv # "gs://viral-references/main/typing/nextclade-by-taxid.tsv"
         String  docker = "broadinstitute/viral-ngs:3.0.32-classify"
     }
 
@@ -36,8 +39,10 @@ task taxid_to_nextclade_dataset_name {
             for row in csv.DictReader(inf, delimiter='\t'):
               if any(node == int(row['tax_id']) for node in this_and_ancestors):
                 # found a match
+                # nextclade_datasets (newer tables): a "|"-delimited list of datasets, in output order.
+                # Blank or absent (older tables): just the single nextclade_dataset.
                 with open("nextclade_dataset_name.str", 'wt') as outf:
-                    outf.write(row['nextclade_dataset'])
+                    outf.write((row.get('nextclade_datasets') or '').strip() or row['nextclade_dataset'].strip())
                 break
         CODE
     >>>
@@ -57,7 +62,7 @@ task taxid_to_nextclade_dataset_name {
 
 task nextclade_one_sample {
     meta {
-        description: "Nextclade classification of one sample. Leaving optional inputs unspecified will use SARS-CoV-2 defaults."
+        description: "Nextclade classification of one sample, against one or more Nextclade datasets. With several datasets (e.g. one per segment of a segmented virus), each is run over the whole genome FASTA, and every String output holds one '|'-separated element per dataset, in dataset_name order (an element is empty if that dataset produced no value). With one dataset the outputs are plain values, without any '|'. Empty elements are meaningful (e.g. 'A|' or '|'), so split outputs in a way that keeps them, such as Python str.split('|'); bash 'read -a' drops a trailing empty element."
     }
     input {
         File  genome_fasta
@@ -69,58 +74,150 @@ task nextclade_one_sample {
         Int    disk_size = 50
         String docker = "nextstrain/nextclade:3.30.0"
     }
+    parameter_meta {
+        dataset_name: {
+            description: "Name of a Nextclade dataset to download and run (e.g. sars-cov-2), or a '|'-delimited list of them (e.g. flu_h1n1pdm_ha|flu_h1n1pdm_na). The list order sets the position of each dataset's results in every output. Elements may not be empty. If unset, supply root_sequence, auspice_reference_tree_json, gene_annotations_json and pathogen_json instead; that runs a single dataset. Those files may also be given with a single named dataset, to override its own files, but not with a list."
+        }
+        nextclade_tsv: {
+            description: "Nextclade TSV report for all datasets in one table: a leading nextclade_dataset column naming the dataset of each row, then the union of the datasets' columns (blank where a dataset lacks one). Only sequences a dataset could analyze are kept, e.g. just the HA segment for an HA dataset."
+        }
+        nextclade_json: {
+            description: "Nextclade JSON report, one per dataset, in dataset_name order."
+        }
+        auspice_json: {
+            description: "Auspice tree with this sample placed on it, one per dataset, in dataset_name order. A dataset without a reference tree gets an empty {} placeholder, so position i is always dataset i."
+        }
+        nextclade_version: {
+            description: "Nextclade version, plus dataset name and tag for a named dataset; one '|'-separated element per dataset."
+        }
+    }
     String basename = basename(genome_fasta, ".fasta")
+    Boolean has_dataset_files = defined(root_sequence) || defined(auspice_reference_tree_json) || defined(gene_annotations_json) || defined(pathogen_json)
     command <<<
         set -e
         apt-get update
         apt-get -y install python3
 
         export NEXTCLADE_VERSION="$(nextclade --version)"
-        echo $NEXTCLADE_VERSION > VERSION
-
-        # grab named nextclade dataset
-        DATASET_ARG=""
-        if [ -n "~{default='' dataset_name}" ]; then
-            nextclade dataset get --name="~{default='' dataset_name}" --output-dir=.
-            DATASET_ARG="--input-dataset ."
-        python3<<CODE1
-        import json, os
-        with open('pathogen.json', 'rt') as inf:
-            datasetinfo = json.load(inf)
-        with open('VERSION', 'wt') as outf:
-            outf.write(os.environ['NEXTCLADE_VERSION'] + "; name=" + datasetinfo['attributes']['name'] + "; tag=" + datasetinfo['version']['tag'] + "\n")
-        CODE1
+        export BASENAME="$(< "~{write_lines([basename])}")"
+        DATASETS_STR="$(< "~{write_lines(select_all([dataset_name]))}")"
+        DATASETS=()
+        if [ -n "$DATASETS_STR" ]; then
+            # bash read -a drops a trailing empty field, so check for empty names before splitting
+            case "$DATASETS_STR" in
+                '|'*|*'|'|*'||'*)
+                    echo "ERROR: empty dataset name in dataset_name list: $DATASETS_STR" >&2
+                    exit 1;;
+                *[[:space:]]*)
+                    # dataset names never contain whitespace; read -a would also stop at a newline
+                    echo "ERROR: whitespace in dataset_name list: $DATASETS_STR" >&2
+                    exit 1;;
+            esac
+            IFS='|' read -r -a DATASETS <<< "$DATASETS_STR"
+            if [ "${#DATASETS[@]}" -gt 1 ] && ~{has_dataset_files}; then
+                echo "ERROR: root_sequence, auspice_reference_tree_json, gene_annotations_json and pathogen_json can override only a single named dataset, not the list $DATASETS_STR" >&2
+                exit 1
+            fi
         fi
 
-        nextclade run \
-            $DATASET_ARG \
-            ~{"--input-ref " + root_sequence} \
-            ~{"--input-tree " + auspice_reference_tree_json} \
-            ~{"--input-annotation " + gene_annotations_json} \
-            ~{"--input-pathogen-json " + pathogen_json}  \
-            --output-all=. \
-            --output-basename "~{basename}" \
-            --output-json "~{basename}".nextclade.json \
-            --output-tsv  "~{basename}".nextclade.tsv \
-            --output-tree "~{basename}".nextclade.auspice.json \
-            "~{genome_fasta}"
-        python3 <<CODE
-        import codecs, csv
+        # Run one dataset: $1 is its index, $2 its downloaded dataset directory and $3 its name (empty when
+        # the caller supplied the dataset files). Any caller-supplied files override the
+        # dataset's own. The JSON reports go to the working directory as BASENAME.NN.nextclade.*,
+        # where NN is the zero-padded index, so the output globs list them in dataset order.
+        # The per-dataset TSV stays in out_N; the merge below builds the TSV output.
+        run_nextclade() {
+            local NN DATASET_ARGS=()
+            NN=$(printf '%02d' "$1")
+            if [ -n "$2" ]; then DATASET_ARGS=(--input-dataset "$2"); fi
+            nextclade run \
+                "${DATASET_ARGS[@]}" \
+                ~{"--input-ref " + root_sequence} \
+                ~{"--input-tree " + auspice_reference_tree_json} \
+                ~{"--input-annotation " + gene_annotations_json} \
+                ~{"--input-pathogen-json " + pathogen_json}  \
+                --output-all="out_$1" \
+                --output-basename "$BASENAME" \
+                --output-json "$BASENAME.$NN.nextclade.json" \
+                --output-tsv  "out_$1/$BASENAME.nextclade.tsv" \
+                --output-tree "$BASENAME.$NN.nextclade.auspice.json" \
+                "~{genome_fasta}"
+            # Nextclade writes no tree for a dataset without a reference tree (e.g.
+            # nextstrain/flu/vic/pb1). Write a placeholder so auspice_json[i] stays dataset i.
+            if [ ! -f "$BASENAME.$NN.nextclade.auspice.json" ]; then
+                echo "WARNING: dataset $1 (${3:-caller-supplied files}) produced no tree; writing an empty {} placeholder" >&2
+                echo '{}' > "$BASENAME.$NN.nextclade.auspice.json"
+            fi
+        }
+
+        if [ "${#DATASETS[@]}" -eq 0 ]; then
+            run_nextclade 0 ""
+            echo "" > DATASET_NAMES
+        else
+            printf '%s\n' "${DATASETS[@]}" > DATASET_NAMES
+            for i in "${!DATASETS[@]}"; do
+                nextclade dataset get --name="${DATASETS[$i]}" --output-dir="ds_$i"
+                run_nextclade "$i" "ds_$i" "${DATASETS[$i]}"
+            done
+        fi
+
+        python3 <<'CODE'
+        import codecs, csv, json, os
+        basename = os.environ['BASENAME']
         cols = [('clade', 'NEXTCLADE_CLADE'),
             ('short-clade', 'NEXTCLADE_SHORTCLADE'),
             ('subclade', 'NEXTCLADE_SUBCLADE'),
             ('aaSubstitutions', 'NEXTCLADE_AASUBS'),
             ('aaDeletions', 'NEXTCLADE_AADELS'),
             ('Nextclade_pango', 'NEXTCLADE_PANGO')]
-        out = {}
-        with codecs.open('~{basename}.nextclade.tsv', 'r', encoding='utf-8') as inf:
-            for line in csv.DictReader(inf, delimiter='\t'):
-                for k,fname in cols:
-                    if line.get(k):
-                        out[k] = line[k]
-        for k, fname in cols:
+        with open('DATASET_NAMES', 'rt') as inf:
+            dataset_names = [line.rstrip('\n') for line in inf]
+
+        # one value per dataset for every output, so position i always means dataset i
+        values = {fname: [] for k, fname in cols}
+        values['VERSION'] = []
+        merged_header = ['nextclade_dataset']
+        merged_rows = []
+        for i, dataset_name in enumerate(dataset_names):
+            # The genome FASTA may hold several segments, one row each. A segment this dataset
+            # cannot analyze (e.g. the NA segment for an HA dataset) gets a row with only
+            # seqName and errors filled in. Skip those, and keep the last non-empty value per
+            # column from the rest, which come from the segment(s) this dataset matched.
+            out = {}
+            with codecs.open(os.path.join('out_{}'.format(i), basename + '.nextclade.tsv'), 'r', encoding='utf-8') as inf:
+                reader = csv.DictReader(inf, delimiter='\t')
+                merged_header.extend(k for k in reader.fieldnames if k not in merged_header)
+                for line in reader:
+                    if line.get('errors'):
+                        continue
+                    for k, fname in cols:
+                        if line.get(k):
+                            out[k] = line[k]
+                    line['nextclade_dataset'] = dataset_name
+                    merged_rows.append(line)
+            for k, fname in cols:
+                values[fname].append(out.get(k, ''))
+
+            version = os.environ['NEXTCLADE_VERSION']
+            pathogen_json = os.path.join('ds_{}'.format(i), 'pathogen.json')
+            if os.path.isfile(pathogen_json):
+                with open(pathogen_json, 'rt') as inf:
+                    datasetinfo = json.load(inf)
+                version += "; name=" + datasetinfo['attributes']['name'] + "; tag=" + datasetinfo['version']['tag']
+            values['VERSION'].append(version)
+
+        for fname, vals in values.items():
+            for v in vals:
+                if '|' in v:
+                    raise ValueError("{} value {!r} contains the '|' delimiter".format(fname, v))
             with codecs.open(fname, 'w', encoding='utf-8') as outf:
-                outf.write(out.get(k, '')+'\n')
+                outf.write('|'.join(vals) + '\n')
+
+        # one TSV for all datasets: a leading nextclade_dataset column, then the union of
+        # the datasets' columns (blank where a dataset lacks one), and only the analyzed rows
+        with codecs.open(basename + '.nextclade.tsv', 'w', encoding='utf-8') as outf:
+            writer = csv.DictWriter(outf, merged_header, delimiter='\t', lineterminator='\n', restval='')
+            writer.writeheader()
+            writer.writerows(merged_rows)
         CODE
     >>>
     runtime {
@@ -132,22 +229,22 @@ task nextclade_one_sample {
         dx_instance_type: "mem1_ssd1_v2_x2"
     }
     output {
-        String nextclade_version = read_string("VERSION")
-        File   nextclade_json    = "~{basename}.nextclade.json"
-        File   auspice_json      = "~{basename}.nextclade.auspice.json"
-        File   nextclade_tsv     = "~{basename}.nextclade.tsv"
-        String nextclade_clade   = read_string("NEXTCLADE_CLADE")
-        String nextclade_shortclade = read_string("NEXTCLADE_SHORTCLADE")
-        String nextclade_subclade = read_string("NEXTCLADE_SUBCLADE")
-        String nextclade_pango   = read_string("NEXTCLADE_PANGO")
-        String aa_subs_csv       = read_string("NEXTCLADE_AASUBS")
-        String aa_dels_csv       = read_string("NEXTCLADE_AADELS")
+        String      nextclade_version = read_string("VERSION")
+        Array[File] nextclade_json    = glob("*.nextclade.json")
+        Array[File] auspice_json      = glob("*.nextclade.auspice.json")
+        File        nextclade_tsv     = "~{basename}.nextclade.tsv"
+        String      nextclade_clade   = read_string("NEXTCLADE_CLADE")
+        String      nextclade_shortclade = read_string("NEXTCLADE_SHORTCLADE")
+        String      nextclade_subclade = read_string("NEXTCLADE_SUBCLADE")
+        String      nextclade_pango   = read_string("NEXTCLADE_PANGO")
+        String      aa_subs_csv       = read_string("NEXTCLADE_AASUBS")
+        String      aa_dels_csv       = read_string("NEXTCLADE_AADELS")
     }
 }
 
 task nextclade_many_samples {
     meta {
-        description: "Nextclade classification of many samples. Leaving optional inputs unspecified will use SARS-CoV-2 defaults."
+        description: "Nextclade classification of many samples against one Nextclade dataset: name it with dataset_name, or supply root_sequence, auspice_reference_tree_json, gene_annotations_json and pathogen_json."
     }
     input {
         Array[File]+ genome_fastas
@@ -299,6 +396,7 @@ task nextmeta_prep {
             'strain': sample,
             'host': 'Human',
             'length': sample_to_assembly[sample]['assembly_length_unambiguous'],
+            # SARS-CoV-2 only: a multi-dataset nextclade_clade ('|'-delimited) would not belong here
             'Nextstrain_clade': sample_to_assembly[sample]['nextclade_clade'],
             'pango_lineage': sample_to_assembly[sample]['pango_lineage'],
             'region': geoloc[0],
