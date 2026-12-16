@@ -239,7 +239,7 @@ task merge_coverage_per_position {
 
     String       out_report_name = "coverage_report.csv"
     Int          disk_size = 100
-    String       docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+    String       docker = "broadinstitute/py3-bio:0.1.24"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
