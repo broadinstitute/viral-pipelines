@@ -670,7 +670,7 @@ task ivar_trim_stats {
       String out_basename = "ivar_trim_stats"
       String flowcell = ""
 
-      String docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+      String docker = "broadinstitute/py3-bio:0.1.24"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

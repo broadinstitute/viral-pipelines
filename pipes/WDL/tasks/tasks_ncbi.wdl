@@ -1163,7 +1163,7 @@ task generate_author_sbt_file {
     File?   defaults_yaml
     String  out_base = "authors"
 
-    String  docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+    String  docker = "broadinstitute/py3-bio:0.1.24"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

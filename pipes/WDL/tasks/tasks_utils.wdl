@@ -610,7 +610,7 @@ task sanitize_fasta_headers {
     File   in_fasta
     String out_filename = "~{basename(in_fasta, '.fasta')}-sanitized.fasta"
   }
-  String docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+  String docker = "broadinstitute/py3-bio:0.1.24"
   Int    disk_size = 375
   command <<<
     python3<<CODE
@@ -630,6 +630,7 @@ task sanitize_fasta_headers {
   }
   runtime {
     docker: docker
+    noAddress: true
     memory: "2 GB"
     cpu:    2
     disks: "local-disk ~{disk_size} LOCAL"
@@ -978,7 +979,7 @@ task tsv_drop_cols {
         File          in_tsv
         Array[String] drop_cols
         String        out_filename = basename(in_tsv, '.tsv') + ".drop.tsv"
-        String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+        String        docker = "broadinstitute/py3-bio:0.1.24"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

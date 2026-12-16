@@ -10,7 +10,7 @@ task pangolin_one_sample {
         Float?  max_ambig
         String? analysis_mode
         Boolean update_dbs_now=false
-        String  docker = "quay.io/staphb/pangolin:4.4-pdata-1.41"
+        String  docker = "staphb/pangolin:4.4-pdata-1.41"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -98,7 +98,7 @@ task pangolin_many_samples {
         String?      analysis_mode
         Boolean      update_dbs_now=false
         String       basename
-        String       docker = "quay.io/staphb/pangolin:4.4-pdata-1.41"
+        String       docker = "staphb/pangolin:4.4-pdata-1.41"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -269,7 +269,7 @@ task sc2_meta_final {
 
         File?         filter_to_ids
 
-        String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+        String        docker = "broadinstitute/py3-bio:0.1.24"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -424,7 +424,7 @@ task crsp_meta_etl {
         String        allowed_purposes = '["Baseline surveillance (random sampling)", "Targeted surveillance (non-random sampling)", "Screening for Variants of Concern (VOC)", "Longitudinal surveillance (repeat sampling of individuals)", "Vaccine escape surveillance", "Cluster/Outbreak investigation"]'
         String        sequencing_lab_prefix = 'CDCBI'
 
-        String        docker = "quay.io/broadinstitute/py3-bio:0.1.22"
+        String        docker = "broadinstitute/py3-bio:0.1.24"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
