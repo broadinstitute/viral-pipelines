@@ -438,7 +438,7 @@ task merge_vcfs_bcftools {
     Array[File] in_vcfs_gz
 
     Int?   machine_mem_gb
-    String docker = "quay.io/biocontainers/bcftools:1.24--h118bc1c_2"
+    String docker = "quay.io/biocontainers/bcftools:1.25--he84ed4f_1"
 
     String output_prefix = "merged"
   }
