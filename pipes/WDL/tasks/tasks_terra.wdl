@@ -24,7 +24,7 @@ task gcs_copy {
     File logs = stdout()
   }
   runtime {
-    docker: "broadinstitute/viral-ngs:3.0.32-baseimage"
+    docker: "broadinstitute/viral-ngs:3.0.33-baseimage"
     noAddress: true
     memory: "1 GB"
     cpu: 1
@@ -33,7 +33,7 @@ task gcs_copy {
 
 task check_terra_env {
   input {
-    String docker = "broadinstitute/viral-ngs:3.0.32-baseimage"
+    String docker = "broadinstitute/viral-ngs:3.0.33-baseimage"
   }
   meta {
     description: "task for inspection of backend to determine whether the task is running on Terra and/or GCP"
@@ -330,7 +330,7 @@ task upload_entities_tsv {
     String        terra_project
     File          tsv_file
 
-    String        docker = "broadinstitute/viral-ngs:3.0.32-baseimage"
+    String        docker = "broadinstitute/viral-ngs:3.0.33-baseimage"
   }
   meta {
     volatile: true
@@ -373,7 +373,7 @@ task merge_entities_tsvs {
     String?       entity_table_name
 
     Int           machine_mem_gb = 4
-    String        docker = "broadinstitute/viral-ngs:3.0.32-baseimage"
+    String        docker = "broadinstitute/viral-ngs:3.0.33-baseimage"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -673,7 +673,7 @@ task download_entities_tsv {
     String  outname = "~{terra_project}-~{workspace_name}-~{table_name}.tsv"
     String? nop_input_string # this does absolutely nothing, except that it allows an optional mechanism for you to block execution of this step upon the completion of another task in your workflow
 
-    String  docker = "broadinstitute/viral-ngs:3.0.32-baseimage"
+    String  docker = "broadinstitute/viral-ngs:3.0.33-baseimage"
   }
 
   meta {
@@ -744,7 +744,7 @@ task create_or_update_sample_tables {
     String  sample_table_name  = "sample"
     String  library_table_name = "library"
 
-    String  docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   meta {
@@ -923,7 +923,7 @@ task find_illumina_files_in_directory {
     String? fastq_dir
     Int?    lane
     Boolean include_undetermined = false
-    String  docker = "broadinstitute/viral-ngs:3.0.32-baseimage"
+    String  docker = "broadinstitute/viral-ngs:3.0.33-baseimage"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via

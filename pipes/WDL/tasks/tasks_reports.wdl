@@ -15,7 +15,7 @@ task alignment_metrics {
     Int    max_amplicons=500
 
     Int    machine_mem_gb=16
-    String docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -147,7 +147,7 @@ task plot_coverage {
     String? plotXLimits # of the form "min max" (ints, space between)
     String? plotYLimits # of the form "min max" (ints, space between)
 
-    String  docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String  docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -310,7 +310,7 @@ task coverage_report {
     Array[File]  mapped_bam_idx = []  # optional.. speeds it up if you provide it, otherwise we auto-index
     String       out_report_name = "coverage_report.txt"
 
-    String       docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String       docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -393,7 +393,7 @@ task fastqc {
   input {
     File   reads_bam
 
-    String docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -442,7 +442,7 @@ task align_and_count {
 
     Int?   cpu
     Int?   machine_mem_gb
-    String docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -562,7 +562,7 @@ task align_and_count_summary {
 
     String       output_prefix = "count_summary"
 
-    String       docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String       docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -601,7 +601,7 @@ task aggregate_metagenomics_reports {
     String       aggregate_taxlevel_focus                 = "species"
     Int          aggregate_top_N_hits                     = 5
 
-    String       docker = "broadinstitute/viral-ngs:3.0.32-classify"
+    String       docker = "broadinstitute/viral-ngs:3.0.33-classify"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -987,7 +987,7 @@ task compare_two_genomes {
     File   genome_two
     String out_basename
 
-    String docker = "broadinstitute/viral-ngs:3.0.32-assemble"
+    String docker = "broadinstitute/viral-ngs:3.0.33-assemble"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
