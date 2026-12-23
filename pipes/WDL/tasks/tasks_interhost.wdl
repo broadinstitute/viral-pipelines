@@ -433,67 +433,6 @@ task trimal_clean_msa {
   }
 }
 
-task merge_vcfs_bcftools {
-  input {
-    Array[File] in_vcfs_gz
-
-    Int?   machine_mem_gb
-    String docker = "quay.io/biocontainers/bcftools:1.25--he84ed4f_1"
-
-    String output_prefix = "merged"
-  }
-
-  # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
-  # mirror.gcr.io) or a Google registry. Other registries (quay.io, ghcr.io, ...) need an external IP.
-  Boolean no_address = sub(docker, "^([^/.:]+(:[^/]*)?$|[^/.:]+/|(docker[.]io|index[.]docker[.]io|registry-1[.]docker[.]io|([a-z0-9-]+[.])?gcr[.]io|[a-z0-9-]+-docker[.]pkg[.]dev)/)", "") != docker
-
-  parameter_meta {
-    in_vcfs_gz: {
-      description: "VCF files to merged; should be (b)gzipped.",
-      patterns: ["*.vcf.gz"] }
-  }
-
-  command <<<
-
-    # copy files to CWD (required for tabix indexing)
-    INFILES=~{write_lines(in_vcfs_gz)}
-    ln -s $(cat $INFILES) .
-    for FN in $(cat $INFILES); do basename $FN; done > vcf_filenames.txt
-
-    # tabix index input vcfs (must be gzipped)
-    for FN in $(cat vcf_filenames.txt); do
-      tabix -p vcf $FN
-    done
-
-    # see: https://samtools.github.io/bcftools/bcftools.html#merge
-    # --merge snps allows snps to be merged to multi-allelic (multi-ALT) records, all other records are listed separately
-    bcftools merge 
-    --missing-to-ref \
-    --force-samples \
-    --merge snps \
-    --output ${output_prefix}.vcf.gz \
-    --output-type z \
-    --threads "$(nproc --all)" \
-    --file-list vcf_filenames.txt
-
-    # tabix index the vcf to create .tbi file
-    tabix -p vcf ${output_prefix}.vcf.gz
-  >>>
-
-  output {
-    File merged_vcf_gz     = "~{output_prefix}.vcf.gz"
-    File merged_vcf_gz_tbi = "~{output_prefix}.vcf.gz.tbi"
-  }
-
-  runtime {
-    docker: docker
-    noAddress: no_address
-    memory: "~{select_first([machine_mem_gb, 3])} GB"
-    cpu: 2
-    dx_instance_type: "mem1_ssd1_v2_x2"
-  }
-}
-
 task merge_vcfs_gatk {
   input {
     Array[File] in_vcfs_gz
