@@ -1,9 +1,9 @@
-broadinstitute/viral-ngs=3.0.32
+broadinstitute/viral-ngs=3.0.33
 broadinstitute/read-qc-tools=1.1.3
 broadinstitute/py3-bio=0.1.24
 broadinstitute/beast-beagle-cuda=1.10.5pre
 broadinstitute/ncbi-tools=2.13.1
-nextstrain/base=build-20260819T223854Z
+nextstrain/base=build-20261222T140832Z
 andersenlabapps/ivar=1.3.1
 staphb/pangolin=4.4-pdata-1.41
-nextstrain/nextclade=3.30.0
+nextstrain/nextclade=3.31.0

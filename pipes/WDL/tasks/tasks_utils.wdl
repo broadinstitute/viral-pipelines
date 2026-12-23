@@ -52,7 +52,7 @@ task unpack_archive_to_bucket_path {
         # execution and resource requirements
         Int    disk_size      = ceil(3.0 * size(input_archive_files[0], "GB")) + 50
         Int    machine_mem_gb = 8
-        String docker         = "broadinstitute/viral-ngs:3.0.32-core"
+        String docker         = "broadinstitute/viral-ngs:3.0.33-core"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -329,7 +329,7 @@ task zcat {
         { if [ -f /sys/fs/cgroup/memory.peak ]; then cat /sys/fs/cgroup/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.peak ]; then cat /sys/fs/cgroup/memory/memory.peak; elif [ -f /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes; else echo "0"; fi } > MEM_BYTES
     >>>
     runtime {
-        docker: "broadinstitute/viral-ngs:3.0.32-core"
+        docker: "broadinstitute/viral-ngs:3.0.33-core"
         noAddress: true
         memory: "1 GB"
         cpu:    cpus
@@ -410,7 +410,7 @@ task tar_extract {
         tar -xv "${TAR_OPTS[@]}" -f "~{tar_file}"
     >>>
     runtime {
-        docker: "broadinstitute/viral-ngs:3.0.32-baseimage"
+        docker: "broadinstitute/viral-ngs:3.0.33-baseimage"
         noAddress: true
         memory: "2 GB"
         cpu:    2
@@ -584,7 +584,7 @@ task download_from_url {
         printf "Downloaded file size (bytes): " && stat --format=%s  "~{download_subdir_local}/${downloaded_file_name}" | tee SIZE_OF_DOWNLOADED_FILE_BYTES
     >>>
     runtime {
-        docker: "broadinstitute/viral-ngs:3.0.32-baseimage"
+        docker: "broadinstitute/viral-ngs:3.0.33-baseimage"
         memory: "2 GB"
         cpu:    1
         disks: "local-disk ~{disk_size} LOCAL"
@@ -926,7 +926,7 @@ task tsv_join {
   runtime {
     memory: "~{machine_mem_gb} GB"
     cpu: 4
-    docker: "broadinstitute/viral-ngs:3.0.32-core"
+    docker: "broadinstitute/viral-ngs:3.0.33-core"
     noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
@@ -1017,7 +1017,7 @@ task tsv_stack {
   input {
     Array[File]+ input_tsvs
     String       out_basename
-    String       docker = "broadinstitute/viral-ngs:3.0.32-core"
+    String       docker = "broadinstitute/viral-ngs:3.0.33-core"
   }
 
   # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -1211,7 +1211,7 @@ task today {
   runtime {
     memory: "1 GB"
     cpu: 1
-    docker: "broadinstitute/viral-ngs:3.0.32-baseimage"
+    docker: "broadinstitute/viral-ngs:3.0.33-baseimage"
     noAddress: true
     disks: "local-disk ~{disk_size} HDD"
     disk: "~{disk_size} GB" # TES
@@ -1228,13 +1228,15 @@ task s3_copy {
     Int         disk_gb = 1000
     Int         cpus = 2
     String?     nop_block # optional ignored input just to allow blocking
+    String      docker = "amazon/aws-cli:2.44.6"
   }
   meta {
     description: "aws s3 cp"
   }
   command <<<
     set -e
-    S3_PREFIX=$(echo "~{s3_uri_prefix}" | sed 's|/*$||')
+    # s3_uri_prefix passes through a file, never spliced into this script, so it can't be parsed as code
+    S3_PREFIX="$(sed 's|/*$||' < "~{write_lines([s3_uri_prefix])}")"
     mkdir -p ~/.aws
     cp "~{aws_credentials}" ~/.aws/credentials
     touch OUT_URIS
@@ -1251,7 +1253,7 @@ task s3_copy {
     Array[String] out_uris = read_lines("OUT_URIS")
   }
   runtime {
-    docker: "broadinstitute/viral-ngs:3.0.32-baseimage"
+    docker: docker
     memory: "2 GB"
     cpu: cpus
     disks: "local-disk ~{disk_gb} SSD"
@@ -1296,7 +1298,7 @@ task filter_sequences_by_length {
         File   sequences_fasta
         Int    min_non_N = 1
 
-        String docker = "broadinstitute/viral-ngs:3.0.32-core"
+        String docker = "broadinstitute/viral-ngs:3.0.33-core"
         Int    disk_size = 750
     }
 
