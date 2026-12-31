@@ -277,7 +277,6 @@ pipes/WDL/tasks/tasks_utils.wdl	filter_sequences_by_length	out_fname
 pipes/WDL/tasks/tasks_utils.wdl	make_empty_file	out_filename
 pipes/WDL/tasks/tasks_utils.wdl	raise	message
 pipes/WDL/tasks/tasks_utils.wdl	rename_file	out_filename
-pipes/WDL/tasks/tasks_utils.wdl	s3_copy	s3_uri_prefix
 pipes/WDL/tasks/tasks_utils.wdl	sanitize_fasta_headers	out_filename
 pipes/WDL/tasks/tasks_utils.wdl	string_split	delimiter
 pipes/WDL/tasks/tasks_utils.wdl	string_split	joined_string

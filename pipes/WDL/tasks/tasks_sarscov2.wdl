@@ -269,7 +269,7 @@ task sc2_meta_final {
 
         File?         filter_to_ids
 
-        String        docker = "broadinstitute/py3-bio:0.1.24"
+        String        docker = "broadinstitute/py3-bio:0.1.26"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
@@ -424,7 +424,7 @@ task crsp_meta_etl {
         String        allowed_purposes = '["Baseline surveillance (random sampling)", "Targeted surveillance (non-random sampling)", "Screening for Variants of Concern (VOC)", "Longitudinal surveillance (repeat sampling of individuals)", "Vaccine escape surveillance", "Cluster/Outbreak investigation"]'
         String        sequencing_lab_prefix = 'CDCBI'
 
-        String        docker = "broadinstitute/py3-bio:0.1.24"
+        String        docker = "broadinstitute/py3-bio:0.1.26"
     }
 
     # No external IP when the image is pullable without internet: Docker Hub (Terra pulls it via
